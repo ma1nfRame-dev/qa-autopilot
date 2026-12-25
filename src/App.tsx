@@ -308,6 +308,8 @@ function RoadmapTab({
         </p>
       </div>
 
+      <RepeatBlock progress={progress} setProgress={setProgress} openLessonById={openLessonById} />
+
       {ROADMAP.map(week => {
         const weekDone = week.days.filter(d => progress.completedSteps[d.id]).length
         return (
@@ -354,3 +356,60 @@ function RoadmapTab({
 }
 
 const TOTAL_HOURS = ALL_DAYS.reduce((a, d) => a + d.minutes, 0) / 60
+
+// ═══ Повторения ошибок: квизы/задания с ошибкой возвращаются через 1/3/7 дней ═══
+
+const STEP_LESSON = new Map<string, { lesson: Lesson; module: Module }>()
+for (const m of CURRICULUM) for (const l of m.lessons) STEP_LESSON.set(l.id, { lesson: l, module: m })
+
+function RepeatBlock({
+  progress,
+  setProgress,
+  openLessonById,
+}: {
+  progress: Progress
+  setProgress: (p: Progress) => void
+  openLessonById: (lessonId: string) => void
+}) {
+  const now = Date.now()
+  const DAY = 86_400_000
+  const due: { stepId: string; kind: string; dueFor: number; overdue: boolean }[] = []
+  for (const [stepId, rec] of Object.entries(progress.mistakes || {})) {
+    for (const off of [1, 3, 7]) {
+      const dueTs = rec.ts + off * DAY
+      if (dueTs <= now) {
+        due.push({ stepId, kind: rec.kind, dueFor: Math.ceil((now - dueTs) / DAY), overdue: true })
+        break // показываем ближайший просроченный интервал
+      }
+    }
+  }
+
+  const clear = async (stepId: string) => {
+    const res = await api.clearMistake(stepId)
+    setProgress(res.progress)
+  }
+
+  if (due.length === 0) return null
+
+  return (
+    <section className="repeat-block">
+      <h3>🔁 К повторению ({due.length}) — ошибки возвращаются через 1/3/7 дней</h3>
+      {due.map(d => {
+        const found = [...STEP_LESSON.values()].find(x => x.lesson.steps.some(s => s.id === d.stepId))
+        const title = found ? found.lesson.title : d.stepId
+        return (
+          <div className="repeat-card" key={d.stepId}>
+            <span className="repeat-icon">{d.kind === 'quiz' ? '❓' : '⌨️'}</span>
+            <span className="repeat-title">{title} — ошибка в {d.kind === 'quiz' ? 'квизе' : 'задании'}, просрочено на {d.dueFor} дн.</span>
+            {found && (
+              <button className="link-btn" onClick={() => openLessonById(found.lesson.id)}>
+                → Повторить урок
+              </button>
+            )}
+            <button className="link-btn" onClick={() => clear(d.stepId)}>Повторил — убрать</button>
+          </div>
+        )
+      })}
+    </section>
+  )
+}

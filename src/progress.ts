@@ -5,6 +5,7 @@ export interface Progress {
   streak: { count: number; lastDay: string | null }
   completedSteps: Record<string, number>
   quizAnswers: Record<string, { correct: boolean; picked: number; ts: number }>
+  mistakes: Record<string, { kind: 'quiz' | 'code'; ts: number }>
   achievements: string[]
   codeRuns: number
   startedAt: number

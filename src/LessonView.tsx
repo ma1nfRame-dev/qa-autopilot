@@ -85,7 +85,10 @@ export default function LessonView({ lesson, module: mod, progress, onProgress, 
           <QuizStep
             key={step.id}
             step={step}
-            onDone={(correct, picked) => finish('quiz', { correct, picked }).then(next)}
+            onDone={(correct, picked) => {
+              if (!correct) void api.reportMistake(step.id, 'quiz').catch(() => {})
+              return finish('quiz', { correct, picked }).then(next)
+            }}
           />
         )}
         {step.kind === 'code' && (
@@ -244,7 +247,15 @@ function CodeStep({
     try {
       const r = await api.runTest(step.id, code, step.mode)
       setResult(r)
-      if (!r.ok) setFailedRuns(n => n + 1)
+      if (!r.ok) {
+        setFailedRuns(n => n + 1)
+        // ошибка в задании → вернётся на повторение через 1/3/7 дней
+        const last = localStorage.getItem(`aqa-mistake-${step.id}`)
+        if (!last || Date.now() - Number(last) > 10 * 60 * 1000) {
+          localStorage.setItem(`aqa-mistake-${step.id}`, String(Date.now()))
+          void api.reportMistake(step.id, 'code').catch(() => {})
+        }
+      }
       if (r.ok && !solved) {
         setSolved(true)
         onDone()

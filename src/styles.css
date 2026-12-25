@@ -508,6 +508,20 @@ button.secondary:hover { border-color: rgba(255,255,255,0.18); color: var(--text
 
 /* ── Roadmap (30 дней) ── */
 .roadmap { max-width: 880px; margin: 0 auto; padding: 10px 24px 70px; }
+
+.repeat-block {
+  background: var(--err-soft); border: 1px solid rgba(255,125,142,.3);
+  border-radius: 18px; padding: 18px 22px; margin-bottom: 26px;
+}
+.repeat-block h3 { font-size: 14.5px; margin-bottom: 12px; color: var(--err); }
+.repeat-card {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 10px 16px; margin-bottom: 8px; font-size: 13.5px;
+}
+.repeat-icon { font-size: 17px; }
+.repeat-title { color: var(--text-dim); flex: 1; min-width: 200px; }
+
 .roadmap-hero {
   border-radius: 22px; padding: 24px 28px; margin-bottom: 30px;
 }
