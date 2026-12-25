@@ -35,18 +35,29 @@ function readResultFile(): any | null {
 
 function summarizeErrors(json: any): string | null {
   try {
-    const failed = (json.suites || []).flatMap((s: any) => s.specs || []).filter((sp: any) => sp.ok === false)
+    const failed = collectSpecs(json).filter((sp: any) => sp.ok === false)
     const msgs: string[] = []
     for (const spec of failed.slice(0, 3)) {
       const test = (spec.tests || [])[0]
       const result = (test?.results || [])[0]
       const err = result?.errors?.[0]
-      if (err?.message) msgs.push(`✗ ${spec.title}\n${stripAnsi(err.message).split('\n').slice(0, 8).join('\n')}`)
+      if (err?.message) msgs.push(`✗ ${spec._path} › ${spec.title}\n${stripAnsi(err.message).split('\n').slice(0, 8).join('\n')}`)
     }
     return msgs.join('\n\n') || null
   } catch {
     return null
   }
+}
+
+/** Рекурсивно собирает все specs из JSON-репорта, включая вложенные describe, с путём групп */
+function collectSpecs(json: any, prefix = ''): any[] {
+  const out: any[] = []
+  for (const suite of json.suites || []) {
+    const path = prefix ? `${prefix} › ${suite.title}` : String(suite.title || '')
+    out.push(...(suite.specs || []).map((sp: any) => ({ ...sp, _path: path })))
+    out.push(...collectSpecs(suite, path))
+  }
+  return out
 }
 
 function collectScreenshots(): string[] {
@@ -200,10 +211,10 @@ async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'):
     const json = readResultFile()
     if (json) {
       const stats = json.stats || {}
-      const lines = (json.suites || []).flatMap((s: any) => s.specs || [])
+      const lines = collectSpecs(json)
         .map((sp: any) => {
           const err = sp.tests?.[0]?.results?.[0]?.errors?.[0]?.message || ''
-          return `${sp.ok ? '✅' : '❌'} ${sp.title}${sp.ok ? '' : '\n' + stripAnsi(err).split('\n').slice(0, 10).join('\n')}`
+          return `${sp.ok ? '✅' : '❌'} ${sp._path} › ${sp.title}${sp.ok ? '' : '\n' + stripAnsi(err).split('\n').slice(0, 10).join('\n')}`
         })
         .join('\n')
       return {
