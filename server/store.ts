@@ -8,7 +8,9 @@ export interface Progress {
   xp: number
   streak: { count: number; lastDay: string | null }
   completedSteps: Record<string, number> // stepId -> timestamp
+  xpByStep: Record<string, number> // stepId -> сколько XP было начислено (для честного unstep)
   quizAnswers: Record<string, { correct: boolean; picked: number; ts: number }>
+  mistakes: Record<string, { kind: 'quiz' | 'code'; ts: number }> // ошибки → повторение 1/3/7
   achievements: string[]
   codeRuns: number
   startedAt: number
@@ -18,7 +20,9 @@ const DEFAULT: Progress = {
   xp: 0,
   streak: { count: 0, lastDay: null },
   completedSteps: {},
+  xpByStep: {},
   quizAnswers: {},
+  mistakes: {},
   achievements: [],
   codeRuns: 0,
   startedAt: Date.now(),

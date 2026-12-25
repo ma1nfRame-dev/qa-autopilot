@@ -146,11 +146,15 @@ app.post('/api/progress/step', (req, res) => {
   }
 
   if (quiz) p.quizAnswers[stepId] = { ...quiz, ts: Date.now() }
+  // неверный ответ в квизе → на повторение (1/3/7 дней)
+  if (quiz && !quiz.correct) p.mistakes[stepId] = { kind: 'quiz', ts: Date.now() }
 
   const isNew = !p.completedSteps[stepId]
   if (isNew) {
     p.completedSteps[stepId] = Date.now()
-    p.xp += xp || 0
+    const gain = Math.max(0, xp || 0)
+    p.xp += gain
+    p.xpByStep[stepId] = gain
   }
   if (kind === 'code') p.codeRuns++
 
@@ -162,11 +166,34 @@ app.post('/api/progress/step', (req, res) => {
 })
 
 // снять отметку выполнения (для чек-листа трека)
+// --- снять отметку: XP за шаг возвращается (накрутка невозможна) ---
 app.post('/api/progress/unstep', (req, res) => {
   const { stepId } = req.body as { stepId: string }
   const p = load()
   delete p.completedSteps[stepId]
   delete p.quizAnswers[stepId]
+  const gain = p.xpByStep[stepId] ?? 0
+  if (gain > 0) {
+    p.xp = Math.max(0, p.xp - gain)
+    delete p.xpByStep[stepId]
+  }
+  save(p)
+  res.json({ progress: p })
+})
+
+// --- ошибка в задании: на повторение 1/3/7 ---
+app.post('/api/progress/mistake', (req, res) => {
+  const { stepId, kind } = req.body as { stepId: string; kind: 'quiz' | 'code' }
+  const p = load()
+  p.mistakes[stepId] = { kind: kind === 'quiz' ? 'quiz' : 'code', ts: Date.now() }
+  save(p)
+  res.json({ progress: p })
+})
+
+app.post('/api/progress/mistake-clear', (req, res) => {
+  const { stepId } = req.body as { stepId: string }
+  const p = load()
+  delete p.mistakes[stepId]
   save(p)
   res.json({ progress: p })
 })
@@ -176,7 +203,9 @@ app.post('/api/progress/reset', (req, res) => {
     xp: 0,
     streak: { count: 0, lastDay: null },
     completedSteps: {},
+    xpByStep: {},
     quizAnswers: {},
+    mistakes: {},
     achievements: [],
     codeRuns: 0,
     startedAt: Date.now(),
