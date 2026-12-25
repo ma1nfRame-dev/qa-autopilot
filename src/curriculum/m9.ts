@@ -95,6 +95,65 @@ export default defineConfig({
           correct: 2,
           explain: 'Каждый тест выполняется отдельно для каждого проекта: chromium + firefox + mobile = 3 прогона. Так получают кросс-браузерное покрытие без изменения самих тестов.',
         },
+        {
+          kind: 'code',
+          id: 'm9l1s4',
+          title: 'Задача: собери конфиг как в проде',
+          mode: 'ts',
+          page: 'ts',
+          brief: `
+<b>Тикет QA-4600:</b> «Вынести сборку playwright.config в функцию: локально и в CI — разные настройки».
+
+Реализуй <code>buildConfig(options: { ci: boolean; baseUrl: string })</code>, возвращающую объект:
+
+1. <code>retries</code>: <code>0</code> локально, <code>2</code> в CI
+2. <code>baseURL</code>: из <code>options.baseUrl</code>
+3. <code>headless</code>: <code>true</code> в CI, <code>false</code> локально (смотришь глазами)
+4. <code>trace</code>: <code>'retain-on-failure'</code> в CI, <code>'off'</code> локально
+5. <code>projects</code>: <code>['chromium']</code> локально, <code>['chromium', 'firefox']</code> в CI
+
+Серверные проверки прогонят оба варианта (ci: true/false) и сверят структуру целиком.`,
+          starter: `export interface Config {
+  retries: number
+  baseURL: string
+  headless: boolean
+  trace: string
+  projects: string[]
+}
+
+export const buildConfig = (options: { ci: boolean; baseUrl: string }): Config => {
+  // реализуй: значения зависят от options.ci
+  return {
+    retries: 0,
+    baseURL: options.baseUrl,
+    headless: false,
+    trace: 'off',
+    projects: ['chromium'],
+  }
+}
+`,
+          solution: `export interface Config {
+  retries: number
+  baseURL: string
+  headless: boolean
+  trace: string
+  projects: string[]
+}
+
+export const buildConfig = (options: { ci: boolean; baseUrl: string }): Config => ({
+  retries: options.ci ? 2 : 0,
+  baseURL: options.baseUrl,
+  headless: options.ci,
+  trace: options.ci ? 'retain-on-failure' : 'off',
+  projects: options.ci ? ['chromium', 'firefox'] : ['chromium'],
+})`,
+          hints: [
+            'Всё через тернарник от options.ci: options.ci ? X : Y',
+            'retries: 2 в CI, 0 локально; headless: true в CI',
+            "trace: 'retain-on-failure' в CI, 'off' локально",
+            "projects: ['chromium', 'firefox'] в CI, иначе только ['chromium']",
+          ],
+        },
       ],
     },
     {
@@ -221,6 +280,47 @@ npx playwright test --shard=3/3</code></pre>
           ],
           correct: 1,
           explain: 'CI-машина безголовая — смотреть негде. Артефакт с отчётом/trace — единственный способ увидеть, что произошло. if: failure() экономит место: на зелёных сборках артефакт не нужен.',
+        },
+        {
+          kind: 'code',
+          id: 'm9l2s3',
+          title: 'Задача: спроектируй e2e-пайплайн',
+          mode: 'ts',
+          page: 'ts',
+          brief: `
+<b>Тикет QA-4601:</b> «Зафиксировать порядок шагов e2e-пайплайна как код — чтобы CI-конфиг собирался из одной функции».
+
+Реализуй <code>buildCiSteps(target: 'pr' | 'nightly')</code> — возвращает массив шагов:
+
+<b>Для 'pr'</b> (быстрая проверка пул-реквеста):
+<code>['checkout', 'setup-node', 'npm ci', 'playwright install', 'run tests']</code>
+
+<b>Для 'nightly'</b> (ночная полная регрессия) — то же ПЛЮС в конец:
+<code>..., 'run tests', 'upload report', 'upload trace'</code>
+
+Порядок шагов важен: серверные проверки сверяют массивы целиком.`,
+          starter: `export type CiTarget = 'pr' | 'nightly'
+
+export const buildCiSteps = (target: CiTarget): string[] => {
+  // реализуй: базовые шаги + доп. артефакты для nightly
+  return []
+}
+`,
+          solution: `export type CiTarget = 'pr' | 'nightly'
+
+const BASE_STEPS = ['checkout', 'setup-node', 'npm ci', 'playwright install', 'run tests']
+
+export const buildCiSteps = (target: CiTarget): string[] => {
+  if (target === 'nightly') {
+    return [...BASE_STEPS, 'upload report', 'upload trace']
+  }
+  return [...BASE_STEPS]
+}`,
+          hints: [
+            'Вынеси базовые шаги в константу BASE_STEPS',
+            "nightly = [...BASE_STEPS, 'upload report', 'upload trace']",
+            "pr = [...BASE_STEPS] — копия, а не та же ссылка",
+          ],
         },
       ],
     },

@@ -174,16 +174,16 @@ export const ROADMAP: RoadWeek[] = [
     rank: 'Middle',
     days: [
       {
-        id: 'w4d1', title: 'Анатомия конфига', minutes: 120,
+        id: 'w4d1', title: 'Анатомия конфига + сборка как код', minutes: 150,
         lessonId: 'm9l1',
-        items: ['Урок «playwright.config.ts изнутри» + квизы'],
-        practice: 'Добавить проект mobile (iPhone) и прогнать только его',
+        items: ['Урок «playwright.config.ts изнутри» + квизы', 'Код-задача «собери конфиг как в проде»'],
+        practice: 'Добавить проект mobile (iPhone) в свой arena.playwright.config.ts и прогнать только его',
       },
       {
-        id: 'w4d2', title: 'CI: GitHub Actions', minutes: 150,
+        id: 'w4d2', title: 'CI: GitHub Actions + пайплайн как код', minutes: 180,
         lessonId: 'm9l2',
-        items: ['Урок «CI-пайплайн для e2e»'],
-        practice: 'Зелёный workflow в своём репо: тесты на push + артефакт при падении',
+        items: ['Урок «CI-пайплайн для e2e»', 'Код-задача «спроектируй e2e-пайплайн»', 'Зелёный workflow в своём репо: тесты на push + артефакт при падении'],
+        practice: 'Прислать ссылку на зелёный run в чат сам себе — скрин в портфолио',
       },
       {
         id: 'w4d3', title: '👑 Экзамен, часть 1', minutes: 180,

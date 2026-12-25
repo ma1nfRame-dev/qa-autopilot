@@ -81,4 +81,42 @@ if (JSON.stringify(sol.unique(['a', 'b', 'a'])) !== JSON.stringify(['a', 'b']))
   throw new Error('unique на строках сломан: ' + JSON.stringify(sol.unique(['a', 'b', 'a'])))
 console.log('CHECKS_PASSED')
 `,
+
+  // ── m9l1s4: сборка конфига ──
+  'm9l1s4': `
+const main = (): void => {
+  if (typeof sol.buildConfig !== 'function') throw new Error('buildConfig не экспортирована')
+  const local = sol.buildConfig({ ci: false, baseUrl: 'http://127.0.0.1:3901' })
+  const ci = sol.buildConfig({ ci: true, baseUrl: 'https://stage.example.com' })
+  if (local.retries !== 0) throw new Error('локально retries должен быть 0, а не ' + local.retries)
+  if (ci.retries !== 2) throw new Error('в CI retries должен быть 2, а не ' + ci.retries)
+  if (local.baseURL !== 'http://127.0.0.1:3901') throw new Error('baseURL локально неверный: ' + local.baseURL)
+  if (ci.baseURL !== 'https://stage.example.com') throw new Error('baseURL в CI неверный: ' + ci.baseURL)
+  if (local.headless !== false) throw new Error('локально headless должен быть false')
+  if (ci.headless !== true) throw new Error('в CI headless должен быть true')
+  if (local.trace !== 'off') throw new Error("локально trace = 'off'")
+  if (ci.trace !== 'retain-on-failure') throw new Error("в CI trace = 'retain-on-failure'")
+  if (JSON.stringify(local.projects) !== JSON.stringify(['chromium'])) throw new Error('локальные projects: ' + JSON.stringify(local.projects))
+  if (JSON.stringify(ci.projects) !== JSON.stringify(['chromium', 'firefox'])) throw new Error('проекты CI: ' + JSON.stringify(ci.projects))
+  console.log('CHECKS_PASSED')
+}
+void main()
+`,
+
+  // ── m9l2s3: пайплайн как код ──
+  'm9l2s3': `
+const main = (): void => {
+  if (typeof sol.buildCiSteps !== 'function') throw new Error('buildCiSteps не экспортирована')
+  const base = ['checkout', 'setup-node', 'npm ci', 'playwright install', 'run tests']
+  const pr = sol.buildCiSteps('pr')
+  const nightly = sol.buildCiSteps('nightly')
+  if (JSON.stringify(pr) !== JSON.stringify(base))
+    throw new Error('pr-пайплайн неверный: ' + JSON.stringify(pr))
+  const expectedNightly = [...base, 'upload report', 'upload trace']
+  if (JSON.stringify(nightly) !== JSON.stringify(expectedNightly))
+    throw new Error('nightly-пайплайн неверный: ' + JSON.stringify(nightly))
+  console.log('CHECKS_PASSED')
+}
+void main()
+`,
 }
