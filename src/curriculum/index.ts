@@ -1,4 +1,5 @@
 import { Module } from './types'
+import { m0 } from './m0'
 import { m1 } from './m1'
 import { m2 } from './m2'
 import { m3 } from './m3'
@@ -10,6 +11,6 @@ import { m8 } from './m8'
 import { m9 } from './m9'
 import { m10 } from './m10'
 
-export const CURRICULUM: Module[] = [m1, m2, m3, m4, m5, m6, m7, m8, m9, m10]
+export const CURRICULUM: Module[] = [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10]
 
 export * from './types'

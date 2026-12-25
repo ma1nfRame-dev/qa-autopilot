@@ -123,11 +123,8 @@ async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'):
 
   console.log(`[runner] ${mode} | wrote ${fileName} (${code.length}b, exists=${fs.existsSync(file)})`)
 
-  // ── 0. Запрещённые паттерны (скрытые серверные требования) ──
-  const forbidden = [
-    ...(mode === 'pw' ? PW_FORBIDDEN : TS_FORBIDDEN),
-    ...(CODE_REQUIREMENTS[safeId] ?? []),
-  ]
+  // ── 0а. Запрещённые паттерны: нашёл → отклонено ──
+  const forbidden = mode === 'pw' ? PW_FORBIDDEN : TS_FORBIDDEN
   for (const f of forbidden) {
     if (f.re.test(code)) {
       console.log(`[runner] forbidden pattern: ${f.why}`)
@@ -138,6 +135,39 @@ async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'):
         durationMs: 0,
         output: `❌ Задание не засчитано: ${f.why}.`,
         errorSummary: 'forbidden pattern',
+        screenshots: [],
+      }
+    }
+  }
+
+  // ── 0б. Требования задания: НЕ нашёл нужное → отклонено ──
+  for (const req of CODE_REQUIREMENTS[safeId] ?? []) {
+    if (!req.re.test(code)) {
+      console.log(`[runner] requirement not met: ${req.why}`)
+      return {
+        ok: false,
+        passed: 0,
+        failed: 1,
+        durationMs: 0,
+        output: `❌ Задание не засчитано: ${req.why}.`,
+        errorSummary: 'requirement not met',
+        screenshots: [],
+      }
+    }
+  }
+
+  // ── экзамен: минимальный объём работы ──
+  if (safeId === 'm10l1s1') {
+    const testsCount = (code.match(/\btest\s*\(\s*['"`]/g) || []).length
+    const expectCountExam = (code.match(/expect\s*\(/g) || []).length
+    if (testsCount < 3 || expectCountExam < 5) {
+      return {
+        ok: false,
+        passed: 0,
+        failed: 1,
+        durationMs: 0,
+        output: `❌ Экзамен не засчитан: требуется минимум 3 теста и 5 проверок expect. У тебя: ${testsCount} тестов, ${expectCountExam} проверок.`,
+        errorSummary: 'exam too small',
         screenshots: [],
       }
     }

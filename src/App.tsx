@@ -12,6 +12,8 @@ import {
   startedLesson,
   pct,
   rankLabel,
+  entranceScore,
+  examPassed,
 } from './progress'
 import LessonView from './LessonView'
 
@@ -281,6 +283,8 @@ function RoadmapTab({
   openLessonById: (lessonId: string) => void
 }) {
   const doneDays = ALL_DAYS.filter(d => progress.completedSteps[d.id]).length
+  const entrance = entranceScore(progress)
+  const exam = examPassed(progress)
 
   const toggleDay = async (day: RoadDay) => {
     if (progress.completedSteps[day.id]) {
@@ -299,13 +303,18 @@ function RoadmapTab({
       <div className="roadmap-hero">
         <h2>🎯 Цель: Middle AQA за 30 дней</h2>
         <p>
-          {Math.round(TOTAL_HOURS)} часов практики · 1–3 ч в день · 4 недели
+          {Math.round(TOTAL_HOURS)} часов практики · 1–3 ч в день · 5 недель
           · закрыто <b>{doneDays}/{ALL_DAYS.length}</b> дней
         </p>
         <div className="bigbar"><div style={{ width: `${pct(doneDays, ALL_DAYS.length)}%` }} /></div>
         <p className="roadmap-hint">
           Отмечай день ✅ только когда сделал всё из списка. Навыки, которые должен уметь решать руками, — в файле <b>SKILLS.md</b> рядом с проектом.
         </p>
+        {entrance.done && (
+          <p className="entrance-line">
+            🩺 Входной тест: <b>{entrance.correct}/{entrance.total}</b> → 👑 Экзамен: {exam ? <b className="ok-text">сдан ✅</b> : <b>не сдан</b>} {exam && entrance.correct < 8 && <span style={{ color: 'var(--muted)' }}>(заметный рост от входного — так и должно быть)</span>}
+          </p>
+        )}
       </div>
 
       <RepeatBlock progress={progress} setProgress={setProgress} openLessonById={openLessonById} />

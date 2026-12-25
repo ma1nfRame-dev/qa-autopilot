@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Библиотека «Книжный шкаф»</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: #f5f1e8; color: #2b2418; padding: 28px; }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  h1 { font-family: Georgia, serif; font-size: 26px; margin-bottom: 4px; }
+  .sub { color: #7a6f5c; font-size: 13px; margin-bottom: 20px; }
+  .search-box { display: flex; gap: 10px; margin-bottom: 18px; }
+  .search-box input {
+    flex: 1; padding: 11px 15px; border: 1px solid #c9bfa8; border-radius: 10px;
+    font-size: 15px; background: #fffdf7; outline: none;
+  }
+  .search-box input:focus { border-color: #a08b5f; }
+  .book {
+    background: #fffdf7; border: 1px solid #e2d9c3; border-radius: 12px;
+    padding: 14px 18px; margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  }
+  .book .title { font-weight: 700; font-family: Georgia, serif; font-size: 16px; }
+  .book .author { color: #7a6f5c; font-size: 13px; margin-top: 2px; }
+  .book .copies { font-size: 13px; color: #7a6f5c; white-space: nowrap; }
+  .book button {
+    padding: 8px 16px; border-radius: 9px; border: none; cursor: pointer;
+    background: #7a5f3f; color: #fff; font-size: 13.5px; font-weight: 600;
+  }
+  .book button:disabled { background: #cfc5ad; cursor: not-allowed; }
+  .book button.return-btn { background: #5d7a5f; }
+  .empty { text-align: center; color: #7a6f5c; padding: 30px; font-style: italic; }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #2b2418; color: #f5f1e8; padding: 12px 26px; border-radius: 12px;
+    font-size: 14px; display: none; box-shadow: 0 8px 24px rgba(0,0,0,.25);
+  }
+  .toast.show { display: block; }
+  .my-books { margin-top: 26px; }
+  .my-books h2 { font-family: Georgia, serif; font-size: 18px; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📚 Книжный шкаф</h1>
+  <div class="sub">Городская библиотека — каталог и выдача книг</div>
+
+  <div class="search-box">
+    <input type="search" id="search" placeholder="Поиск по названию или автору...">
+  </div>
+
+  <div id="catalog"></div>
+
+  <div class="my-books">
+    <h2>Мои книги (<span id="mine-count">0</span>)</h2>
+    <div id="mine"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const BOOKS = [
+  { id: 1, title: 'Мастер и Маргарита', author: 'Михаил Булгаков', copies: 2 },
+  { id: 2, title: 'Чистый код', author: 'Роберт Мартин', copies: 1 },
+  { id: 3, title: 'Тестирование Дот Ком', author: 'Роман Савин', copies: 3 },
+  { id: 4, title: '1984', author: 'Джордж Оруэлл', copies: 0 },
+  { id: 5, title: 'Краткая история времени', author: 'Стивен Хокинг', copies: 2 },
+];
+const mine = new Set();
+let query = '';
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function render() {
+  const catalog = document.getElementById('catalog');
+  const filtered = BOOKS.filter(b =>
+    b.title.toLowerCase().includes(query) || b.author.toLowerCase().includes(query));
+  catalog.innerHTML = filtered.length === 0
+    ? '<div class="empty">Ничего не найдено по запросу «' + query + '»</div>'
+    : filtered.map(b =>
+      '<div class="book" data-id="' + b.id + '">' +
+      '<div><div class="title">' + b.title + '</div><div class="author">' + b.author + '</div></div>' +
+      '<div class="row" style="display:flex;gap:12px;align-items:center">' +
+      '<span class="copies">На руках: ' + b.copies + '</span>' +
+      (mine.has(b.id)
+        ? '<button class="return-btn" data-act="return" data-id="' + b.id + '">Вернуть</button>'
+        : '<button data-act="take" data-id="' + b.id + '"' + (b.copies === 0 ? ' disabled' : '') + '>Взять</button>') +
+      '</div></div>'
+    ).join('');
+
+  document.getElementById('mine-count').textContent = mine.size;
+  const mineBox = document.getElementById('mine');
+  mineBox.innerHTML = mine.size === 0
+    ? '<div class="empty">Ты пока ничего не взял</div>'
+    : [...mine].map(id => {
+      const b = BOOKS.find(x => x.id === id);
+      return '<div class="book"><div class="title">📖 ' + b.title + '</div><button class="return-btn" data-act="return" data-id="' + id + '">Вернуть</button></div>';
+    }).join('');
+}
+
+document.getElementById('search').addEventListener('input', e => {
+  query = e.target.value.trim().toLowerCase();
+  render();
+});
+
+document.body.addEventListener('click', e => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const id = +btn.dataset.id;
+  const book = BOOKS.find(b => b.id === id);
+  if (btn.dataset.act === 'take') {
+    if (book.copies === 0) return;
+    book.copies--;
+    mine.add(id);
+    showToast('📖 Взята: ' + book.title);
+  } else {
+    book.copies++;
+    mine.delete(id);
+    showToast('↩️ Возвращена: ' + book.title);
+  }
+  render();
+});
+
+render();
+</script>
+</body>
+</html>

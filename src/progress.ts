@@ -39,14 +39,35 @@ export function levelInfo(xp: number): { level: number; cur: number; need: numbe
   return { level, cur: xp % PER, need: PER }
 }
 
-/** Текущий ранг — по самой дальней начатой точке пути */
+/** Текущий ранг — по самой дальней начатой точке пути; Middle — только за сданный экзамен */
 export function currentRank(progress: Progress): string {
+  const EXAM_STEP = 'm10l1s1'
+  const examPassed = !!progress.completedSteps[EXAM_STEP]
   for (const m of CURRICULUM) {
     const steps = m.lessons.flatMap(l => l.steps)
     const done = steps.filter(s => progress.completedSteps[s.id]).length
-    if (done < steps.length) return rankLabel(m.rank)
+    if (done < steps.length) {
+      const rank = rankLabel(m.rank)
+      if (rank === 'Middle' && !examPassed) return 'Junior+ (экзамен не сдан)'
+      return rank
+    }
   }
-  return 'Middle'
+  return examPassed ? 'Middle' : 'Junior+ (экзамен не сдан)'
+}
+
+/** Счёт входного теста (модуль m0) */
+export function entranceScore(progress: Progress): { correct: number; total: number; done: boolean } {
+  const m0 = CURRICULUM.find(x => x.id === 'm0')!
+  const quizzes = m0.lessons[0].steps.filter(s => s.kind === 'quiz') as Extract<import('./curriculum').Step, { kind: 'quiz' }>[]
+  const total = quizzes.length
+  const correct = quizzes.filter(q => progress.quizAnswers[q.id]?.correct === true).length
+  const answered = quizzes.filter(q => progress.quizAnswers[q.id]).length
+  return { correct, total, done: answered === total }
+}
+
+/** Экзамен сдан? */
+export function examPassed(progress: Progress): boolean {
+  return !!progress.completedSteps['m10l1s1']
 }
 
 export function moduleDone(m: Module, progress: Progress): boolean {

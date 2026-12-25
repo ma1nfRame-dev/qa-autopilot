@@ -140,10 +140,11 @@ export const MUTATIONS: Record<string, Mutation[]> = {
     M('m8l3', 'shop.html', 'товары с нулевым остатком не рендерятся', "PRODUCTS.map(p =>", 'PRODUCTS.filter(p => p.stock > 0).map(p =>'),
   ],
 
-  // ── m10l1: финальный экзамен ──
+  // ── m10l1: экзамен на незнакомом приложении (библиотека) ──
   'm10l1s1': [
-    M('m10l1', 'shop.html', 'счётчик корзины всегда 0', "document.getElementById('cart-count').textContent = count;", "document.getElementById('cart-count').textContent = '0';"),
-    M('m10l1', 'shop.html', 'сумма в чекауте не показывается', "'✅ Заказ оформлен! Сумма: ' + document.getElementById('cart-total').textContent + ' ₽'", "'✅ Заказ оформлен! Сумма: 0 ₽'"),
+    M('m10l1', 'library.html', 'поиск перестал фильтровать', "b.title.toLowerCase().includes(query) || b.author.toLowerCase().includes(query)", 'true'),
+    M('m10l1', 'library.html', 'взятие книги не уменьшает остаток', '    book.copies--;\n', ''),
+    M('m10l1', 'library.html', 'тост подтверждения изменился', "'📖 Взята: ' + book.title", "'📖 Выдана: ' + book.title"),
   ],
 }
 
@@ -233,6 +234,14 @@ export const CODE_REQUIREMENTS: Record<string, { re: RegExp; why: string }[]> = 
   'm6l2s1': [
     { re: /\.isVisible\s*\(/, why: 'isVisible() + if — проверка без ретрая. Используй await expect(...).toBeVisible()/toBeHidden()' },
     { re: /innerText\s*\(/, why: 'innerText без ожидания — используй await expect(...).toContainText()' },
+  ],
+  // экзамен: тестируем ИМЕННО незнакомое приложение, минимум 3 теста и 5 проверок
+  'm10l1s1': [
+    { re: /\/library\.html/, why: 'экзамен сдается на приложении /library.html — открой его и тестируй его' },
+    { re: /getByPlaceholder\s*\(\s*['"`]Поиск/, why: 'не найдена работа с поиском — первый сценарий экзамена (search filters catalog)' },
+    { re: /Взять|take/i, why: 'не найден сценарий взятия книги (taking a book decreases copies)' },
+    { re: /Вернуть|return/i, why: 'не найден сценарий возврата книги (return restores copies)' },
+    { re: /\.empty/, why: 'не проверено пустое состояние поиска (ничего не найдено)' },
   ],
 }
 

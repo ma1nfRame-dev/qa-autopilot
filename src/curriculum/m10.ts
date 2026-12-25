@@ -1,115 +1,95 @@
 import { Module } from './types'
 
 // ═══════════════════════════════════════════════════════════════
-//  МОДУЛЬ 10 — Финальный босс
+//  МОДУЛЬ 10 — Экзамен: Middle-практика
 // ═══════════════════════════════════════════════════════════════
 
 export const m10: Module = {
   id: 'm10',
   title: 'Экзамен: Middle-практика',
-  subtitle: 'Комплексный E2E-фреймворк с нуля + карта роста',
+  subtitle: 'Незнакомое приложение, скрытые проверки, сравнение со входным тестом',
   icon: '🎓',
   rank: 'middle',
   lessons: [
     {
       id: 'm10l1',
-      title: 'ФИНАЛЬНЫЙ БОСС',
+      title: 'ФИНАЛЬНЫЙ ЭКЗАМЕН',
       icon: '👑',
       steps: [
         {
           kind: 'code',
           id: 'm10l1s1',
-          title: '👑 ФИНАЛЬНЫЙ БОСС: E2E-сценарий целиком',
+          title: '👑 ЭКЗАМЕН: незнакомое приложение',
           mode: 'pw',
-          page: '/shop.html',
+          page: '/library.html',
           brief: `
-<b>Тикет QA-5000 (срочный, прод-сценарий):</b> «Покрыть путь покупателя от логина до заказа. Фреймворк с POM. Это покажет заказчику на демо».
+<b>Экзаменационное задание. Приложение тебе НЕЗНАКОМОЕ</b> — как на реальном проекте: <a href="/playground/library.html" target="_blank">/library.html</a> (библиотека «Книжный шкаф»).
 
-Сценарий (весь код руками):
-1. Открой <code>/login.html</code>, проверь, что неверный пароль даёт ошибку (негативный шаг)
-2. Залогинься <code>student / qwerty123</code>
-3. Перейди в <code>/shop.html</code>
-4. Добавь в корзину <b>Playwright Mug</b> и <b>TS Sticker Pack</b>
-5. Проверь счётчик корзины = 2
-6. Кликни <code>Checkout</code>
-7. Проверь сообщение об успехе (<code>Заказ оформлен</code>) и что в нём сумма <code>1 550</code> (1200 + 350)
+<b>Шаг 1.</b> Открой приложение руками и исследуй: каталог, поиск, взятие/возврат книг, счётчики «На руках», блок «Мои книги».
 
-Структура обязательна:
-- Класс <code>ShopPage</code> с методами <code>open()</code>, <code>add(name)</code>, <code>checkout()</code> — POM
-- Локаторы внутри класса, тест их не знает
-- Имя теста отражает сценарий: <code>buyer journey: login → add to cart → checkout</code>
+<b>Шаг 2.</b> Напиши автотесты (весь код руками):
 
-Это уровень тестового задания на Middle-вакансию. Дерзай.`,
-          starter: `import { test, expect, Page } from '@playwright/test'
+1. <code>'search filters catalog'</code> — поиск фильтрует каталог (подходящая книга видна, остальные скрыты) + пустое состояние для бессмысленного запроса
+2. <code>'taking a book decreases copies'</code> — «Взять» на книге с остатком > 0: остаток уменьшился, книга в «Мои книги», тост подтверждения виден
+3. <code>'return restores copies'</code> — «Вернуть»: остаток восстановлен, из «Мои книги» исчезла
 
-// ═══ Напиши ShopPage сам ═══
-export class ShopPage {
-  // конструктор, локаторы, open(), add(name), checkout()
-}
+<b>Скрытые серверные проверки</b> сообщат, если тестов мало, проверок мало или ты тестируешь не то приложение. Ранги: Middle ставится <b>только</b> за сданный экзамен. Удачи!`,
+          starter: `import { test, expect } from '@playwright/test'
 
-// ═══ Сценарий покупателя ═══
-test('buyer journey: login → add to cart → checkout', async ({ page }) => {
-  // 1. негативный логин → ошибка
-  // 2. валидный логин
-  // 3. shop: добавить Playwright Mug и TS Sticker Pack
-  // 4. cart count = 2, checkout, success + сумма 1 550
-})`,
-          solution: `import { test, expect, Page } from '@playwright/test'
+// Приложение /library.html. Исследуй руками, потом автоматизируй.
+// Минимум 3 теста: search filters catalog / taking decreases copies / return restores
 
-export class ShopPage {
-  private page: Page
+test('search filters catalog', async ({ page }) => {
+})
 
-  constructor(page: Page) {
-    this.page = page
-  }
+test('taking a book decreases copies', async ({ page }) => {
+})
 
-  async open(): Promise<void> {
-    await this.page.goto('/shop.html')
-  }
+test('return restores copies', async ({ page }) => {
+})
+`,
+          solution: `import { test, expect } from '@playwright/test'
 
-  async add(productName: string): Promise<void> {
-    await this.page.locator('tr', { hasText: productName })
-      .getByRole('button', { name: 'В корзину' }).click()
-  }
+const BOOK = 'Чистый код'
 
-  async checkout(): Promise<void> {
-    await this.page.getByRole('button', { name: 'Checkout' }).click()
-  }
+test('search filters catalog', async ({ page }) => {
+  await page.goto('/library.html')
+  await expect(page.locator('#catalog .book')).toHaveCount(5)
 
-  async expectOrderSuccess(total: string): Promise<void> {
-    await expect(this.page.locator('#checkout-msg')).toContainText('Заказ оформлен')
-    await expect(this.page.locator('#checkout-msg')).toContainText(total)
-  }
-}
+  await page.getByPlaceholder('Поиск по названию или автору...').fill(BOOK)
+  await expect(page.locator('#catalog .book')).toHaveCount(1)
+  await expect(page.locator('#catalog .title')).toContainText(BOOK)
 
-test('buyer journey: login → add to cart → checkout', async ({ page }) => {
-  // негативный логин
-  await page.goto('/login.html')
-  await page.getByRole('textbox', { name: 'Username' }).fill('student')
-  await page.getByRole('textbox', { name: 'Password' }).fill('wrongpass')
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByText('Неверный логин или пароль')).toBeVisible()
+  await page.getByPlaceholder('Поиск по названию или автору...').fill('zzz-ничего')
+  await expect(page.locator('#catalog .empty')).toBeVisible()
+})
 
-  // валидный логин
-  await page.getByRole('textbox', { name: 'Password' }).fill('qwerty123')
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByText('Успешный вход!')).toBeVisible()
+test('taking a book decreases copies', async ({ page }) => {
+  await page.goto('/library.html')
+  const row = page.locator('#catalog .book', { hasText: BOOK })
+  await expect(row.locator('.copies')).toContainText('На руках: 1')
 
-  // шоппинг через POM
-  const shop = new ShopPage(page)
-  await shop.open()
-  await shop.add('Playwright Mug')
-  await shop.add('TS Sticker Pack')
-  await expect(page.locator('#cart-count')).toHaveText('2')
+  await row.getByRole('button', { name: 'Взять' }).click()
+  await expect(row.locator('.copies')).toContainText('На руках: 0')
+  await expect(page.locator('#mine')).toContainText(BOOK)
+  await expect(page.locator('#toast')).toContainText('Взята: ' + BOOK)
+})
 
-  await shop.checkout()
-  await shop.expectOrderSuccess('1 550')
+test('return restores copies', async ({ page }) => {
+  await page.goto('/library.html')
+  const row = page.locator('#catalog .book', { hasText: BOOK })
+  await row.getByRole('button', { name: 'Взять' }).click()
+  await expect(row.locator('.copies')).toContainText('На руках: 0')
+
+  await row.getByRole('button', { name: 'Вернуть' }).click()
+  await expect(row.locator('.copies')).toContainText('На руках: 1')
+  await expect(page.locator('#toast')).toContainText('Возвращена')
 })`,
           hints: [
-            'add(name) — это page.locator("tr", { hasText: name }).getByRole("button", { name: "В корзину" }).click()',
-            'Сумма в сообщении чекаута: 1 550 (с пробелом-разделителем, как toLocaleString)',
-            'Проверку успеха можно вынести в метод expectOrderSuccess(total) — так делают Middle',
-            'Не забудь негативный шаг в начале: логин с wrongpass → ожидание ошибки',
+            'Поиск: page.getByPlaceholder("Поиск по названию или автору...") — fill + проверка .book count',
+            'Строка книги: page.locator(".book", { hasText: "Чистый код" }) — остаток внутри .copies',
+            'Тост: page.locator("#toast") — появляется после Взять/Вернуть; expect содержит toContainText',
+            'Пустой поиск: .empty становится видимым',
           ],
         },
       ],
@@ -126,27 +106,26 @@ test('buyer journey: login → add to cart → checkout', async ({ page }) => {
           html: `
 <h3>Что ты теперь умеешь</h3>
 <ul>
-  <li>✅ TypeScript: типы, функции, async/await, массивы, модули</li>
-  <li>✅ Playwright: локаторы, действия, assertions, auto-waiting</li>
-  <li>✅ POM и архитектура фреймворка</li>
-  <li>✅ Хуки, фикстуры, изоляция тестов</li>
-  <li>✅ API-тестирование, перекрёстные проверки API×UI</li>
-  <li>✅ Параметризация, отладка, trace viewer</li>
-  <li>✅ Конфиг, проекты, CI-пайплайн</li>
+  <li>✅ TypeScript: типы, дженерики, async/await, массивы, классы, модули</li>
+  <li>✅ Playwright: локаторы, действия, assertions, auto-waiting, вкладки, файлы, iframe</li>
+  <li>✅ POM, фикстуры, авторизация через storageState</li>
+  <li>✅ API-тесты и перекрёстные проверки API×UI</li>
+  <li>✅ Параметризация, моки page.route, отладка по trace</li>
+  <li>✅ Конфиг как код, CI-пайплайн</li>
 </ul>
 
 <h3>Чеклист для собеседования Middle AQA</h3>
 <ul>
-  <li><b>Расскажи про свой фреймворк</b> — у тебя есть реальный ответ: POM + фикстуры + config + CI</li>
-  <li><b>Почему Playwright, а не Selenium?</b> — auto-waiting, strict mode, trace viewer, один процесс вместо WebDriver</li>
+  <li><b>Расскажи про свой фреймворк</b> — POM + фикстуры + config + CI, всё написано тобой</li>
+  <li><b>Почему Playwright, а не Selenium?</b> — auto-waiting, strict mode, trace viewer, один процесс</li>
   <li><b>Как борешься с флейками?</b> — expect-ретраи, изоляция, trace-разбор, никаких слипов</li>
   <li><b>Пирамида тестов</b> — много API, мало UI, почему</li>
-  <li><b>Что покажешь в портфолио?</b> — этот тренажёр + собственный проект на GitHub с CI</li>
+  <li><b>Мутационное мышление</b> — «а упадёт ли мой тест, если сломать фичу?» — ты проверял это каждый раз в тренажёре</li>
 </ul>
 
-<h3>Куда расти дальше (после Middle)</h3>
+<h3>Куда расти дальше</h3>
 <ul>
-  <li><b>Visual testing</b> — Playwright toHaveScreenshot(), регрессия вёрстки</li>
+  <li><b>Visual testing</b> — toHaveScreenshot(), регрессия вёрстки</li>
   <li><b>Contract testing</b> — Pact, контракты между сервисами</li>
   <li><b>Performance</b> — k6, JMeter: нагрузочные сценарии</li>
   <li><b>Mobile</b> — Playwright mobile-эмуляция, Appium</li>
@@ -155,7 +134,7 @@ test('buyer journey: login → add to cart → checkout', async ({ page }) => {
 
 <div class="callout">🎯 <b>Совет:</b> возьми реальный сайт (не полигон) и напиши на него 10-15 тестов с POM и CI. Выложи на GitHub с README. Это готовый ответ на вопрос «есть ли у вас пет-проекты?» на каждом собесе.</div>
 
-<div class="callout">🔥 Ты сделал это. Начинал с «TS/JS полный ноль» — закончил работающим E2E-фреймворком с POM. Теперь практика на реальных проектах закрепит базу. Удачи на собесах, Middle!</div>
+<div class="callout">🔥 Экзамен сдан — сравни себя со входным тестом в треке. Начинал с «TS/JS полный ноль» — закончил работающим E2E-фреймворком. Middle заслужен.</div>
 `,
         },
       ],
