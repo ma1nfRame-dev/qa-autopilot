@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>QA Playground — Todo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header><h1>📝 Todo List</h1><span class="tag">qa-playground</span></header>
+  <nav class="links">
+    <a href="login.html">Login</a>
+    <a href="todo.html">Todo</a>
+    <a href="form.html">Form</a>
+    <a href="table.html">Table</a>
+    <a href="dynamic.html">Dynamic</a>
+    <a href="shop.html">Shop</a>
+  </nav>
+  <div class="card">
+    <h2>Мои задачи</h2>
+    <p class="hint">Добавляй, отмечай выполненными, удаляй. Осталось: <b id="counter">0</b></p>
+    <div class="row" style="margin-bottom:16px">
+      <input type="text" id="new-task" placeholder="Новая задача...">
+      <button id="add-btn">Add</button>
+    </div>
+    <ul id="task-list" style="list-style:none"></ul>
+  </div>
+</div>
+<script>
+let tasks = [];
+function render() {
+  const list = document.getElementById('task-list');
+  list.innerHTML = '';
+  tasks.forEach((t, i) => {
+    const li = document.createElement('li');
+    li.className = 'row';
+    li.style.cssText = 'padding:10px 0;border-bottom:1px solid #3a3f58;justify-content:space-between';
+    li.innerHTML =
+      '<div class="row">' +
+      '<input type="checkbox" class="task-check" data-i="' + i + '"' + (t.done ? ' checked' : '') + '>' +
+      '<span class="task-text" style="' + (t.done ? 'text-decoration:line-through;color:#9aa0b8' : '') + '">' + t.text + '</span>' +
+      '</div>' +
+      '<button class="secondary delete-btn" data-i="' + i + '">Delete</button>';
+    list.appendChild(li);
+  });
+  document.getElementById('counter').textContent = tasks.filter(t => !t.done).length;
+}
+document.getElementById('add-btn').addEventListener('click', () => {
+  const inp = document.getElementById('new-task');
+  const text = inp.value.trim();
+  if (!text) return;
+  tasks.push({ text, done: false });
+  inp.value = '';
+  render();
+});
+document.getElementById('new-task').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('add-btn').click();
+});
+document.getElementById('task-list').addEventListener('click', e => {
+  const target = e.target;
+  if (target.classList.contains('delete-btn')) {
+    tasks.splice(+target.dataset.i, 1);
+    render();
+  }
+  if (target.classList.contains('task-check')) {
+    tasks[+target.dataset.i].done = target.checked;
+    render();
+  }
+});
+render();
+</script>
+</body>
+</html>

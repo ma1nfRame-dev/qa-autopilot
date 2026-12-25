@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>QA Playground — Login</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header><h1>🔐 Login</h1><span class="tag">qa-playground</span></header>
+  <nav class="links">
+    <a href="login.html">Login</a>
+    <a href="todo.html">Todo</a>
+    <a href="form.html">Form</a>
+    <a href="table.html">Table</a>
+    <a href="dynamic.html">Dynamic</a>
+    <a href="shop.html">Shop</a>
+  </nav>
+  <div class="card">
+    <h2>Вход в систему</h2>
+    <p class="hint">Валидные креды: <code>student / qwerty123</code>. Остальные — ошибка.</p>
+    <form id="login-form">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" placeholder="Введите логин">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" placeholder="Введите пароль">
+      <div style="margin-top:16px" class="row">
+        <label style="margin:0"><input type="checkbox" id="remember"> Запомнить меня</label>
+      </div>
+      <button type="submit" id="login-btn" style="margin-top:16px">Sign in</button>
+    </form>
+    <div id="error-msg" class="msg err"></div>
+    <div id="success-msg" class="msg ok"></div>
+  </div>
+</div>
+<script>
+document.getElementById('login-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const u = document.getElementById('username').value.trim();
+  const p = document.getElementById('password').value;
+  const err = document.getElementById('error-msg');
+  const ok = document.getElementById('success-msg');
+  err.className = 'msg'; ok.className = 'msg';
+  // искусственная задержка — для практики с автоожиданием
+  document.getElementById('login-btn').disabled = true;
+  document.getElementById('login-btn').textContent = 'Checking...';
+  setTimeout(() => {
+    document.getElementById('login-btn').disabled = false;
+    document.getElementById('login-btn').textContent = 'Sign in';
+    if (u === 'student' && p === 'qwerty123') {
+      localStorage.setItem('qa-session', JSON.stringify({ user: u, ts: Date.now() }))
+      ok.textContent = '✅ Успешный вход! Welcome, ' + u + '!';
+      ok.className = 'msg ok';
+    } else {
+      err.textContent = '❌ Неверный логин или пароль';
+      err.className = 'msg err';
+    }
+  }, 800);
+});
+</script>
+</body>
+</html>

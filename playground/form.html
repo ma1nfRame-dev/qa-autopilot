@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>QA Playground — Form</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header><h1>🧾 Форма регистрации</h1><span class="tag">qa-playground</span></header>
+  <nav class="links">
+    <a href="login.html">Login</a>
+    <a href="todo.html">Todo</a>
+    <a href="form.html">Form</a>
+    <a href="table.html">Table</a>
+    <a href="dynamic.html">Dynamic</a>
+    <a href="shop.html">Shop</a>
+  </nav>
+  <div class="card">
+    <h2>Все виды контролов</h2>
+    <p class="hint">Текст, select, checkbox, radio, date, range, file — заполни и отправь.</p>
+    <form id="reg-form">
+      <label for="fullname">Полное имя</label>
+      <input type="text" id="fullname" placeholder="Иван Иванов">
+
+      <label for="email">Email</label>
+      <input type="email" id="email" placeholder="ivan@mail.ru">
+
+      <label for="age">Возраст</label>
+      <input type="number" id="age" min="1" max="120">
+
+      <label for="country">Страна</label>
+      <select id="country">
+        <option value="">— Выбери страну —</option>
+        <option value="ru">Россия</option>
+        <option value="kz">Казахстан</option>
+        <option value="by">Беларусь</option>
+        <option value="am">Армения</option>
+      </select>
+
+      <label>Пол</label>
+      <div class="row" style="gap:20px">
+        <label style="margin:0"><input type="radio" name="gender" value="male"> Мужской</label>
+        <label style="margin:0"><input type="radio" name="gender" value="female"> Женский</label>
+      </div>
+
+      <label>Интересы</label>
+      <div class="row" style="gap:20px">
+        <label style="margin:0"><input type="checkbox" name="interest" value="qa"> QA</label>
+        <label style="margin:0"><input type="checkbox" name="interest" value="dev"> Разработка</label>
+        <label style="margin:0"><input type="checkbox" name="interest" value="design"> Дизайн</label>
+      </div>
+
+      <label for="birthdate">Дата рождения</label>
+      <input type="date" id="birthdate">
+
+      <label for="experience">Опыт: <span id="exp-value">0</span> лет</label>
+      <input type="range" id="experience" min="0" max="10" value="0">
+
+      <button type="submit" id="submit-btn" style="margin-top:18px">Отправить</button>
+      <button type="reset" class="secondary" style="margin-top:18px">Сбросить</button>
+    </form>
+    <div id="form-result" class="msg ok"></div>
+    <div id="form-error" class="msg err"></div>
+  </div>
+</div>
+<script>
+document.getElementById('experience').addEventListener('input', e => {
+  document.getElementById('exp-value').textContent = e.target.value;
+});
+document.getElementById('reg-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const err = document.getElementById('form-error');
+  const res = document.getElementById('form-result');
+  err.className = 'msg'; res.className = 'msg';
+  const name = document.getElementById('fullname').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const country = document.getElementById('country').value;
+  if (!name || !email || !country) {
+    err.textContent = '❌ Заполни имя, email и выбери страну';
+    err.className = 'msg err';
+    return;
+  }
+  const interests = [...document.querySelectorAll('input[name=interest]:checked')].map(c => c.value);
+  const gender = document.querySelector('input[name=gender]:checked');
+  res.innerHTML = '✅ Заявка принята: <b>' + name + '</b> (' + email + '), страна: ' + country +
+    (gender ? ', пол: ' + gender.value : '') +
+    ', интересы: [' + interests.join(', ') + '], опыт: ' + document.getElementById('experience').value + ' лет';
+  res.className = 'msg ok';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# зависимости и сборка
+node_modules/
+dist/
+
+# личный прогресс ученика
+data/
+
+# арена: решения и результаты прогонов
+arena/*.spec.ts
+arena/*.task.ts
+arena/result.json
+arena/test-results/
+test-results/
+
+# среда
+.env
+*.local

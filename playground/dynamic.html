@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>QA Playground — Dynamic</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header><h1>⚡ Динамические элементы</h1><span class="tag">qa-playground</span></header>
+  <nav class="links">
+    <a href="login.html">Login</a>
+    <a href="todo.html">Todo</a>
+    <a href="form.html">Form</a>
+    <a href="table.html">Table</a>
+    <a href="dynamic.html">Dynamic</a>
+    <a href="shop.html">Shop</a>
+  </nav>
+  <div class="card">
+    <h2>Задержка появления</h2>
+    <p class="hint">Кнопка появится через 3 секунды — для практики с auto-waiting.</p>
+    <button class="secondary" id="load-late-btn">Показать скрытую кнопку</button>
+    <button id="late-btn" style="display:none;margin-left:12px">Нажми меня быстро!</button>
+    <div id="late-msg" class="msg ok"></div>
+  </div>
+  <div class="card">
+    <h2>Модальное окно</h2>
+    <button id="open-modal">Открыть модалку</button>
+    <div class="modal-backdrop" id="modal-backdrop">
+      <div class="modal">
+        <h2 style="margin-bottom:12px">Подтверждение</h2>
+        <p style="font-size:14px;color:#9aa0b8;margin-bottom:18px">Ты уверен, что хочешь продолжить?</p>
+        <div class="row" style="justify-content:flex-end">
+          <button class="secondary" id="modal-cancel">Отмена</button>
+          <button id="modal-confirm">Продолжить</button>
+        </div>
+      </div>
+    </div>
+    <div id="modal-msg" class="msg ok"></div>
+  </div>
+  <div class="card">
+    <h2>Toast-уведомление</h2>
+    <button id="toast-btn">Показать toast</button>
+    <div class="toast" id="toast">💾 Сохранено!</div>
+  </div>
+  <div class="card">
+    <h2>Tooltip</h2>
+    <div class="tooltip-host">
+      <button class="secondary">Наведи на меня</button>
+      <span class="tooltip">Секретный tooltip 🤫</span>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Всплывающие уведомления (alerts)</h2>
+    <button id="alert-btn">alert()</button>
+    <button id="confirm-btn" class="secondary" style="margin-left:8px">confirm()</button>
+    <div id="alert-msg" class="msg ok"></div>
+  </div>
+</div>
+<script>
+// Задержка появления кнопки
+document.getElementById('load-late-btn').addEventListener('click', () => {
+  setTimeout(() => { document.getElementById('late-btn').style.display = 'inline-block'; }, 3000);
+});
+document.getElementById('late-btn').addEventListener('click', () => {
+  document.getElementById('late-msg').textContent = '✅ Ты успел! Кнопка нажата.';
+  document.getElementById('late-msg').className = 'msg ok';
+});
+// Модалка
+document.getElementById('open-modal').addEventListener('click', () =>
+  document.getElementById('modal-backdrop').classList.add('open'));
+document.getElementById('modal-cancel').addEventListener('click', () =>
+  document.getElementById('modal-backdrop').classList.remove('open'));
+document.getElementById('modal-confirm').addEventListener('click', () => {
+  document.getElementById('modal-backdrop').classList.remove('open');
+  const m = document.getElementById('modal-msg');
+  m.textContent = '✅ Подтверждено!';
+  m.className = 'msg ok';
+});
+// Toast
+document.getElementById('toast-btn').addEventListener('click', () => {
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+});
+// Alerts
+document.getElementById('alert-btn').addEventListener('click', () => alert('Это alert!'));
+document.getElementById('confirm-btn').addEventListener('click', () => {
+  const result = confirm('Ты согласен?');
+  const m = document.getElementById('alert-msg');
+  m.textContent = result ? '✅ Согласен' : '❌ Отказался';
+  m.className = 'msg ok';
+});
+</script>
+</body>
+</html>

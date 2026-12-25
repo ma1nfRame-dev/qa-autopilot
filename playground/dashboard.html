@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>QA Playground — Dashboard</title>
+<link rel="stylesheet" href="style.css">
+<script>
+  // Гард: без сессии — на логин
+  const raw = localStorage.getItem('qa-session');
+  if (!raw) location.replace('login.html');
+  const session = raw ? JSON.parse(raw) : null;
+</script>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>🏠 Личный кабинет</h1><span class="tag">qa-playground</span></header>
+  <nav class="links">
+    <a href="login.html">Login</a>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="todo.html">Todo</a>
+    <a href="form.html">Form</a>
+    <a href="table.html">Table</a>
+    <a href="dynamic.html">Dynamic</a>
+    <a href="shop.html">Shop</a>
+  </nav>
+  <div class="card">
+    <h2 id="welcome">Ваш кабинет</h2>
+    <p class="hint" id="session-info"></p>
+    <table id="stats">
+      <tbody>
+        <tr><td>Пройдено уроков</td><td><b>0</b></td></tr>
+        <tr><td>Дней в системе</td><td><b id="days">1</b></td></tr>
+        <tr><td>Статус</td><td><span class="badge ok">Active</span></td></tr>
+      </tbody>
+    </table>
+    <button id="logout-btn" class="danger" style="margin-top:16px">Выйти</button>
+  </div>
+</div>
+<script>
+  if (session) {
+    document.getElementById('welcome').textContent = 'Welcome, ' + session.user;
+    document.getElementById('session-info').textContent =
+      'Сессия активна (localStorage: qa-session). Это защищённая страница — без сессии вас редиректит на login.html';
+  }
+  document.getElementById('logout-btn').addEventListener('click', () => {
+    localStorage.removeItem('qa-session');
+    location.replace('login.html');
+  });
+</script>
+</body>
+</html>

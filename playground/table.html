@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>QA Playground — Table</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header><h1>📊 Сотрудники</h1><span class="tag">qa-playground</span></header>
+  <nav class="links">
+    <a href="login.html">Login</a>
+    <a href="todo.html">Todo</a>
+    <a href="form.html">Form</a>
+    <a href="table.html">Table</a>
+    <a href="dynamic.html">Dynamic</a>
+    <a href="shop.html">Shop</a>
+  </nav>
+  <div class="card">
+    <h2>Таблица с сортировкой, поиском и пагинацией</h2>
+    <div class="row" style="margin-bottom:14px">
+      <input type="text" id="search" placeholder="Поиск по имени...">
+      <select id="dept-filter">
+        <option value="">Все отделы</option>
+        <option value="QA">QA</option>
+        <option value="Dev">Dev</option>
+        <option value="Design">Design</option>
+      </select>
+    </div>
+    <table id="emp-table">
+      <thead>
+        <tr>
+          <th data-sort="name">Имя ⇅</th>
+          <th data-sort="dept">Отдел ⇅</th>
+          <th data-sort="salary">Зарплата ⇅</th>
+          <th>Статус</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+    <div class="row" style="margin-top:14px;justify-content:space-between">
+      <span style="font-size:13px;color:#9aa0b8">Найдено: <b id="row-count">0</b></span>
+      <div class="row">
+        <button class="secondary" id="prev-page">←</button>
+        <span style="font-size:13px" id="page-info">1 / 1</span>
+        <button class="secondary" id="next-page">→</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const DATA = [
+  { name: 'Анна Смирнова', dept: 'QA',     salary: 120000, active: true  },
+  { name: 'Борис Ким',     dept: 'Dev',    salary: 180000, active: true  },
+  { name: 'Вера Ли',       dept: 'Design', salary: 95000,  active: false },
+  { name: 'Глеб Орлов',    dept: 'QA',     salary: 140000, active: true  },
+  { name: 'Дарья Волк',    dept: 'Dev',    salary: 220000, active: false },
+  { name: 'Егор Панов',    dept: 'Design', salary: 88000,  active: true  },
+  { name: 'Женя Цой',      dept: 'QA',     salary: 110000, active: true  },
+  { name: 'Зина Иванова',  dept: 'Dev',    salary: 165000, active: true  },
+  { name: 'Игорь Неймара', dept: 'QA',     salary: 99000,  active: false },
+];
+let sortKey = null, sortDir = 1, page = 1, perPage = 4;
+function filtered() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const dept = document.getElementById('dept-filter').value;
+  let rows = DATA.filter(r =>
+    r.name.toLowerCase().includes(q) && (!dept || r.dept === dept));
+  if (sortKey) rows = [...rows].sort((a, b) => (a[sortKey] > b[sortKey] ? 1 : -1) * sortDir);
+  return rows;
+}
+function render() {
+  const rows = filtered();
+  const pages = Math.max(1, Math.ceil(rows.length / perPage));
+  page = Math.min(page, pages);
+  const slice = rows.slice((page - 1) * perPage, page * perPage);
+  document.getElementById('table-body').innerHTML = slice.map(r =>
+    '<tr><td>' + r.name + '</td><td>' + r.dept + '</td><td>' + r.salary.toLocaleString('ru') + ' ₽</td><td><span class="badge ' + (r.active ? 'ok">Active' : 'err">Inactive') + '</span></td></tr>'
+  ).join('');
+  document.getElementById('row-count').textContent = rows.length;
+  document.getElementById('page-info').textContent = page + ' / ' + pages;
+}
+document.querySelectorAll('th[data-sort]').forEach(th =>
+  th.addEventListener('click', () => {
+    const key = th.dataset.sort;
+    if (sortKey === key) sortDir *= -1; else { sortKey = key; sortDir = 1; }
+    document.querySelectorAll('th').forEach(t => t.textContent = t.textContent.replace(/[→←⇅]$/, '⇅'));
+    th.textContent = th.textContent.replace(/[→←⇅]$/, sortDir === 1 ? '←' : '→');
+    render();
+  }));
+document.getElementById('search').addEventListener('input', () => { page = 1; render(); });
+document.getElementById('dept-filter').addEventListener('change', () => { page = 1; render(); });
+document.getElementById('prev-page').addEventListener('click', () => { if (page > 1) { page--; render(); } });
+document.getElementById('next-page').addEventListener('click', () => { page++; render(); });
+render();
+</script>
+</body>
+</html>
