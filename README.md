@@ -1,5 +1,7 @@
 # 🤖 QA Autopilot
 
+![CI](https://github.com/ma1nfRame-dev/qa-autopilot/actions/workflows/ci.yml/badge.svg)
+
 Персональный тренажёр для роста **Manual QA → Middle AQA** на **TypeScript + Playwright**.
 Локальное приложение: теория → квиз → **реальные Playwright-тесты против учебного полигона**, геймификация (XP, уровни, стрики, ачивки), путь до Middle.
 
