@@ -425,6 +425,8 @@ button.secondary:hover { border-color: rgba(255,255,255,0.18); color: var(--text
   background: var(--warn-soft); border: 1px solid rgba(255, 192, 110, 0.25);
   border-radius: 14px; padding: 15px 19px;
 }
+.hints-done { font-size: 12px; color: var(--muted); }
+
 .hints h4 { font-size: 13px; margin-bottom: 9px; color: var(--warn); font-weight: 600; }
 .hints ul { margin-left: 18px; }
 .hints li { font-size: 13px; margin: 5px 0; color: var(--text-dim); }

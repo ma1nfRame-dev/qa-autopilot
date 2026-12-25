@@ -217,6 +217,8 @@ function QuizStep({
 
 const LS_KEY = (id: string) => `aqa-code-${id}`
 
+const HINT_LABELS = ['идея', 'фрагмент кода', 'детали реализации', 'последний шаг']
+
 function CodeStep({
   step,
   alreadyDone,
@@ -231,7 +233,7 @@ function CodeStep({
   const [running, setRunning] = useState(false)
   const [result, setResult] = useState<RunResult | null>(null)
   const [failedRuns, setFailedRuns] = useState(0)
-  const [showHints, setShowHints] = useState(false)
+  const [hintsShown, setHintsShown] = useState(0)
   const [showSolution, setShowSolution] = useState(false)
   const [solved, setSolved] = useState(alreadyDone)
   const consoleRef = useRef<HTMLDivElement>(null)
@@ -292,19 +294,24 @@ function CodeStep({
             </button>
           )}
 
-          {/* Хинты — открываются после неудач или по кнопке */}
-          {(failedRuns > 0 || showHints) && (
+          {/* Подсказки открываются по одной: идея → фрагмент → детали; решение — только после победы */}
+          {!solved && (
             <div className="hints">
-              <h4>💡 Подсказки {failedRuns > 0 && `(после ${failedRuns} неудачн. запуск(ов))`}</h4>
-              <ul>
-                {step.hints.map((h, i) => <li key={i}>{h}</li>)}
-              </ul>
+              {hintsShown > 0 && (
+                <ul>
+                  {step.hints.slice(0, hintsShown).map((h, i) => (
+                    <li key={i}><b>{HINT_LABELS[Math.min(i, HINT_LABELS.length - 1)]}:</b> {h}</li>
+                  ))}
+                </ul>
+              )}
+              {hintsShown < step.hints.length ? (
+                <button className="link-btn" onClick={() => setHintsShown(n => n + 1)}>
+                  💡 Подсказка {hintsShown + 1}/{step.hints.length} — {HINT_LABELS[Math.min(hintsShown, HINT_LABELS.length - 1)]} {hintsShown > 0 && '(сначала попробуй предыдущую!)'}
+                </button>
+              ) : (
+                <span className="hints-done">Все подсказки открыты. Если застрял — реши максимум и открой эталон после победы.</span>
+              )}
             </div>
-          )}
-          {!showHints && failedRuns === 0 && (
-            <button className="link-btn" onClick={() => setShowHints(true)}>
-              Показать подсказки (сначала попробуй сам!)
-            </button>
           )}
         </div>
 
