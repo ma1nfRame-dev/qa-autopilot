@@ -90,33 +90,20 @@ console.log(\`User \${user} has \${retries} retries left\`)
 3. <code>headless</code> — логическое <code>true</code>
 4. Выведи все три переменные через <code>console.log</code> — по одной на строку
 
-Внизу файла уже есть проверки — не удаляй их. Запусти — если всё верно, увидишь ✅.`,
-          starter: `// 1. Объяви переменную baseUrl со значением 'http://localhost:3901/playground'
+Проверки выполняются автоматически <b>на сервере</b> — в редакторе их нет, удалить их нельзя. Ошибёшься — увидишь, какая именно проверка не прошла.`,
+          starter: `// 1. Объяви и ЭКСПОРТИРУЙ переменную baseUrl со значением 'http://localhost:3901/playground'
 // 2. Объяви maxTimeout = 30000
 // 3. Объяви headless = true
 // 4. Выведи каждую через console.log()
-
-
-// ─── Проверки (не менять) ───
-if (typeof baseUrl !== 'string') throw new Error('baseUrl должен быть string')
-if (baseUrl !== 'http://localhost:3901/playground') throw new Error('Неверное значение baseUrl')
-if (maxTimeout !== 30000) throw new Error('Неверный maxTimeout')
-if (headless !== true) throw new Error('headless должен быть true')
-console.log('CHECKS_PASSED')`,
-          solution: `const baseUrl: string = 'http://localhost:3901/playground'
-let maxTimeout: number = 30000
-const headless: boolean = true
+// (export нужен: серверные проверки читают твои переменные как модуль)
+`,
+          solution: `export const baseUrl: string = 'http://localhost:3901/playground'
+export let maxTimeout: number = 30000
+export const headless: boolean = true
 
 console.log(baseUrl)
 console.log(maxTimeout)
-console.log(headless)
-
-// ─── Проверки (не менять) ───
-if (typeof baseUrl !== 'string') throw new Error('baseUrl должен быть string')
-if (baseUrl !== 'http://localhost:3901/playground') throw new Error('Неверное значение baseUrl')
-if (maxTimeout !== 30000) throw new Error('Неверный maxTimeout')
-if (headless !== true) throw new Error('headless должен быть true')
-console.log('CHECKS_PASSED')`,
+console.log(headless)`,
           hints: [
             'Аннотация типа пишется через двоеточие: let name: string',
             'Для строк используй одинарные или двойные кавычки',
@@ -195,7 +182,7 @@ id = 'user-1'   // тоже можно</code></pre>
 
 Подсказка: у чисел есть метод <code>.toFixed(2)</code> — превращает число в строку с фиксированной точностью.
 
-Проверки внизу файла подтвердят корректность.`,
+Проверки — на сервере: они не видны в редакторе и не удаляются.`,
           starter: `// 1. formatPrice: принимает number, возвращает string вида '1200.00 ₽'
 export const formatPrice = (price: number): string => {
   // реализуй меня
@@ -207,29 +194,14 @@ export const isAdult = (age: number): boolean => {
   // реализуй меня
   return false
 }
-
-// ─── Проверки (не менять) ───
-if (formatPrice(1200) !== '1200.00 ₽') throw new Error('formatPrice(1200) → ' + formatPrice(1200))
-if (formatPrice(99.5) !== '99.50 ₽') throw new Error('formatPrice(99.5) → ' + formatPrice(99.5))
-if (isAdult(17) !== false) throw new Error('isAdult(17) должен быть false')
-if (isAdult(18) !== true) throw new Error('isAdult(18) должен быть true')
-if (isAdult(25) !== true) throw new Error('isAdult(25) должен быть true')
-console.log('CHECKS_PASSED')`,
+`,
           solution: `export const formatPrice = (price: number): string => {
   return price.toFixed(2) + ' ₽'
 }
 
 export const isAdult = (age: number): boolean => {
   return age >= 18
-}
-
-// ─── Проверки (не менять) ───
-if (formatPrice(1200) !== '1200.00 ₽') throw new Error('formatPrice(1200) → ' + formatPrice(1200))
-if (formatPrice(99.5) !== '99.50 ₽') throw new Error('formatPrice(99.5) → ' + formatPrice(99.5))
-if (isAdult(17) !== false) throw new Error('isAdult(17) должен быть false')
-if (isAdult(18) !== true) throw new Error('isAdult(18) должен быть true')
-if (isAdult(25) !== true) throw new Error('isAdult(25) должен быть true')
-console.log('CHECKS_PASSED')`,
+}`,
           hints: [
             'price.toFixed(2) вернёт строку "1200.00" — останется прибавить " ₽"',
             'Сравнение: age >= 18 уже возвращает boolean — можно вернуть сразу',
@@ -356,14 +328,7 @@ export const activeNames = (list: Person[]): string[] => {
   // реализуй
   return []
 }
-
-// ─── Проверки (не менять) ───
-if (findByName(people, 'Boris')?.id !== 2) throw new Error('findByName сломан')
-if (findByName(people, 'Хacker') !== undefined) throw new Error('findByName должен вернуть undefined для неизвестного')
-if (totalSalary(people) !== 535000) throw new Error('totalSalary: ' + totalSalary(people))
-if (JSON.stringify(activeNames(people)) !== JSON.stringify(['Anna', 'Vera', 'Gleb']))
-  throw new Error('activeNames: ' + JSON.stringify(activeNames(people)))
-console.log('CHECKS_PASSED')`,
+`,
           solution: `interface Person {
   id: number
   name: string
@@ -389,15 +354,7 @@ export const totalSalary = (list: Person[]): number => {
 
 export const activeNames = (list: Person[]): string[] => {
   return list.filter(p => p.active).map(p => p.name)
-}
-
-// ─── Проверки (не менять) ───
-if (findByName(people, 'Boris')?.id !== 2) throw new Error('findByName сломан')
-if (findByName(people, 'Хacker') !== undefined) throw new Error('findByName должен вернуть undefined для неизвестного')
-if (totalSalary(people) !== 535000) throw new Error('totalSalary: ' + totalSalary(people))
-if (JSON.stringify(activeNames(people)) !== JSON.stringify(['Anna', 'Vera', 'Gleb']))
-  throw new Error('activeNames: ' + JSON.stringify(activeNames(people)))
-console.log('CHECKS_PASSED')`,
+}`,
           hints: [
             'find: list.find(p => p.name === name)',
             'reduce: list.reduce((sum, p) => sum + p.salary, 0) — 0 это начальное значение аккумулятора',
@@ -474,7 +431,9 @@ const text = await title.textContent() // получение значения</c
 1. Вызови <code>operation()</code> в try/catch
 2. Если успех — верни результат
 3. Если ошибка и попытки ещё остались — подожди 100ms (<code>await delay(100)</code>, delay уже написан) и попробуй снова
-4. Если попытки кончились — выбрось последнюю ошибку (<code>throw</code>)`,
+4. Если попытки кончились — выбрось последнюю ошибку (<code>throw</code>)
+
+Проверки выполняются на сервере: гоняют твою <code>retry</code> в трёх сценариях — успех сразу, успех с N-й попытки, полное фиаско.`,
           starter: `const delay = (ms: number): Promise<void> =>
   new Promise(resolve => setTimeout(resolve, ms))
 
@@ -486,33 +445,7 @@ export const retry = async (
   // реализуй: for-цикл, try/catch, await delay(100) между попытками
   return ''
 }
-
-// ─── Проверки (не менять) ───
-const run = async () => {
-  // Успех с первой попытки
-  const r1 = await retry(async () => 'ok', 3)
-  if (r1 !== 'ok') throw new Error('retry должен вернуть результат')
-
-  // Успех с 3-й попытки
-  let calls = 0
-  const r2 = await retry(async () => {
-    calls++
-    if (calls < 3) throw new Error('fail')
-    return 'finally'
-  }, 5)
-  if (r2 !== 'finally' || calls !== 3) throw new Error('retry не перепробовал попытки: calls=' + calls)
-
-  // Все попытки провалились
-  let thrown = false
-  try {
-    await retry(async () => { throw new Error('always fails') }, 2)
-  } catch (e) {
-    thrown = true
-  }
-  if (!thrown) throw new Error('retry должен бросить ошибку после неудач')
-}
-await run()
-console.log('CHECKS_PASSED')`,
+`,
           solution: `const delay = (ms: number): Promise<void> =>
   new Promise(resolve => setTimeout(resolve, ms))
 
@@ -530,31 +463,7 @@ export const retry = async (
     }
   }
   throw lastError
-}
-
-// ─── Проверки (не менять) ───
-const run = async () => {
-  const r1 = await retry(async () => 'ok', 3)
-  if (r1 !== 'ok') throw new Error('retry должен вернуть результат')
-
-  let calls = 0
-  const r2 = await retry(async () => {
-    calls++
-    if (calls < 3) throw new Error('fail')
-    return 'finally'
-  }, 5)
-  if (r2 !== 'finally' || calls !== 3) throw new Error('retry не перепробовал попытки: calls=' + calls)
-
-  let thrown = false
-  try {
-    await retry(async () => { throw new Error('always fails') }, 2)
-  } catch (e) {
-    thrown = true
-  }
-  if (!thrown) throw new Error('retry должен бросить ошибку после неудач')
-}
-await run()
-console.log('CHECKS_PASSED')`,
+}`,
           hints: [
             'for (let i = 0; i < attempts; i++) — цикл по попыткам',
             'try { return await operation() } catch (e) { ... } — сохраняй ошибку',
@@ -739,17 +648,7 @@ export const unique = <T>(arr: T[]): T[] => {
   // реализуй
   return []
 }
-
-// ─── Проверки (не менять) ───
-if (first([1, 2, 3]) !== 1) throw new Error('first([1,2,3]) должен вернуть 1')
-if (first([]) !== undefined) throw new Error('first([]) должен вернуть undefined')
-if (last([1, 2, 3]) !== 3) throw new Error('last([1,2,3]) должен вернуть 3')
-if (last([]) !== undefined) throw new Error('last([]) должен вернуть undefined')
-if (JSON.stringify(unique([1, 2, 1, 3, 2])) !== JSON.stringify([1, 2, 3]))
-  throw new Error('unique на числах сломан')
-if (JSON.stringify(unique(['a', 'b', 'a'])) !== JSON.stringify(['a', 'b']))
-  throw new Error('unique на строках сломан')
-console.log('CHECKS_PASSED')`,
+`,
           solution: `export const first = <T>(arr: T[]): T | undefined => arr[0]
 
 export const last = <T>(arr: T[]): T | undefined => arr[arr.length - 1]
@@ -764,18 +663,7 @@ export const unique = <T>(arr: T[]): T[] => {
     }
   }
   return result
-}
-
-// ─── Проверки (не менять) ───
-if (first([1, 2, 3]) !== 1) throw new Error('first([1,2,3]) должен вернуть 1')
-if (first([]) !== undefined) throw new Error('first([]) должен вернуть undefined')
-if (last([1, 2, 3]) !== 3) throw new Error('last([1,2,3]) должен вернуть 3')
-if (last([]) !== undefined) throw new Error('last([]) должен вернуть undefined')
-if (JSON.stringify(unique([1, 2, 1, 3, 2])) !== JSON.stringify([1, 2, 3]))
-  throw new Error('unique на числах сломан')
-if (JSON.stringify(unique(['a', 'b', 'a'])) !== JSON.stringify(['a', 'b']))
-  throw new Error('unique на строках сломан')
-console.log('CHECKS_PASSED')`,
+}`,
           hints: [
             'first: arr[0] уже возвращает T | undefined — можно вернуть сразу',
             'last: индекс arr.length - 1',

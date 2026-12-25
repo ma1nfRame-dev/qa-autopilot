@@ -1,6 +1,8 @@
 import { spawn } from 'child_process'
 import fs from 'fs'
 import path from 'path'
+import { TS_CHECKS } from './checks'
+import { PORT } from './config'
 
 const ROOT = path.join(__dirname, '..')
 const ARENA = path.join(ROOT, 'arena')
@@ -58,6 +60,34 @@ function collectScreenshots(): string[] {
   }
 }
 
+/** Общий спавн команды; резолвится кодом выхода и выводом */
+function spawnCmd(args: string[], extraEnv: Record<string, string> = {}): Promise<{ stdout: string; stderr: string; code: number | null }> {
+  return new Promise((resolve) => {
+    const proc = spawn('npx', args, {
+      cwd: ROOT, shell: true, windowsHide: true,
+      env: { ...process.env, ...extraEnv },
+    })
+    let stdout = '', stderr = ''
+    const timer = setTimeout(() => proc.kill('SIGKILL'), RUN_TIMEOUT_MS)
+    proc.stdout.on('data', (d) => { stdout += d.toString() })
+    proc.stderr.on('data', (d) => { stderr += d.toString() })
+    proc.on('close', (code) => { clearTimeout(timer); resolve({ stdout, stderr, code }) })
+    proc.on('error', () => { clearTimeout(timer); resolve({ stdout, stderr, code: -1 }) })
+  })
+}
+
+/** tsc --noEmit (strict) на файле ученика — перед любым запуском */
+async function typecheckStrict(file: string): Promise<string | null> {
+  const res = await spawnCmd([
+    'tsc', '--noEmit', '--strict', '--skipLibCheck',
+    '--target', 'es2022', '--module', 'esnext', '--moduleResolution', 'bundler',
+    `arena/${file}`,
+  ])
+  if (res.code === 0) return null
+  const raw = stripAnsi((res.stderr + '\n' + res.stdout).trim())
+  return raw.split('\n').slice(0, 14).join('\n') || 'Ошибка typecheck'
+}
+
 /** Пишет код ученика в арену и запускает его: Playwright-тест или чистый TS-скрипт.
  *  Прогоны сериализуются очередью — два одновременных Run не затрут файлы друг друга. */
 let runChain: Promise<unknown> = Promise.resolve()
@@ -70,33 +100,75 @@ export function runUserTest(stepId: string, code: string, mode: 'pw' | 'ts' = 'p
 
 async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'): Promise<RunResult> {
   if (!fs.existsSync(ARENA)) fs.mkdirSync(ARENA, { recursive: true })
-  // удаляем прошлые решения, чтобы гонялся только текущий файл
+  // удаляем прошлые решения и wrapper'ы проверок, чтобы гонялся только текущий файл
   for (const f of fs.readdirSync(ARENA)) {
-    if (f.endsWith('.spec.ts') || f.endsWith('.task.ts')) fs.unlinkSync(path.join(ARENA, f))
+    if (f.endsWith('.spec.ts') || f.endsWith('.task.ts') || f.startsWith('__checks_')) fs.unlinkSync(path.join(ARENA, f))
   }
-  const fileName = mode === 'ts' ? `${stepId}.task.ts` : `${stepId}.spec.ts`
+  const safeId = stepId.replace(/[^a-zA-Z0-9_-]/g, '')
+  const fileName = mode === 'ts' ? `${safeId}.task.ts` : `${safeId}.spec.ts`
   const file = path.join(ARENA, fileName)
   fs.writeFileSync(file, code)
-  // устаревший JSON-репорт может ввести в заблуждение — удаляем
-  if (fs.existsSync(RESULT_FILE)) fs.unlinkSync(RESULT_FILE)
 
   console.log(`[runner] ${mode} | wrote ${fileName} (${code.length}b, exists=${fs.existsSync(file)})`)
 
+  // ── 1. typecheck (strict) ДО запуска ──
+  const tscError = await typecheckStrict(fileName)
+  if (tscError) {
+    console.log('[runner] typecheck failed')
+    return {
+      ok: false,
+      passed: 0,
+      failed: 1,
+      durationMs: 0,
+      output: '❌ Код не проходит typecheck (tsc --strict):\n' + tscError,
+      errorSummary: '[typecheck] ' + tscError.split('\n')[0],
+      screenshots: [],
+    }
+  }
+
   const started = Date.now()
-  const args = mode === 'ts'
-    ? ['tsx', `arena/${fileName}`]
-    : ['playwright', 'test', `arena/${fileName}`, '--config=arena.playwright.config.ts']
+
+  // ── 2а. ts-режим: ученический файл + скрытые серверные проверки ──
+  if (mode === 'ts') {
+    let runTarget = `arena/${fileName}`
+    const checkSrc = TS_CHECKS[safeId]
+    if (checkSrc) {
+      // проверки живут на сервере (server/checks.ts) — в редакторе ученика их нет
+      const wrapperName = `__checks_${safeId}.ts`
+      const wrapper = `import * as sol from './${safeId}.task'\n` + checkSrc
+      fs.writeFileSync(path.join(ARENA, wrapperName), wrapper)
+      runTarget = `arena/${wrapperName}`
+    } else {
+      // нет зарегистрированных проверок — задачу нельзя засчитать
+      return {
+        ok: false, passed: 0, failed: 1, durationMs: Date.now() - started,
+        output: `Для задачи ${safeId} не зарегистрированы серверные проверки — она не может быть засчитана.`,
+        errorSummary: 'no server checks',
+        screenshots: [],
+      }
+    }
+    const output = await spawnCmd(['tsx', runTarget])
+    const durationMs = Date.now() - started
+    const raw = stripAnsi((output.stderr + '\n' + output.stdout).trim())
+    const ok = output.code === 0
+    return {
+      ok,
+      passed: ok ? 1 : 0,
+      failed: ok ? 0 : 1,
+      durationMs,
+      output: ok
+        ? '✅ Скрытые проверки на сервере пройдены!\n' + output.stdout.trim().slice(-2000)
+        : raw.slice(-4000) || 'Ошибка выполнения',
+      errorSummary: ok ? null : raw.split('\n').slice(0, 12).join('\n'),
+      screenshots: [],
+    }
+  }
+
+  // ── 2б. pw-режим: Playwright-тест против полигона ──
+  const args = ['playwright', 'test', `arena/${fileName}`, '--config=arena.playwright.config.ts']
   console.log('[runner] spawn:', args.join(' '))
 
-  const output = await new Promise<{ stdout: string; stderr: string; code: number | null }>((resolve) => {
-    const proc = spawn('npx', args, { cwd: ROOT, shell: true, windowsHide: true })
-    let stdout = '', stderr = ''
-    const timer = setTimeout(() => proc.kill('SIGKILL'), RUN_TIMEOUT_MS)
-    proc.stdout.on('data', (d) => { stdout += d.toString() })
-    proc.stderr.on('data', (d) => { stderr += d.toString() })
-    proc.on('close', (code) => { clearTimeout(timer); resolve({ stdout, stderr, code }) })
-    proc.on('error', () => { clearTimeout(timer); resolve({ stdout, stderr, code: -1 }) })
-  })
+  const output = await spawnCmd(args, { PLAYGROUND_URL: `http://127.0.0.1:${PORT}` })
 
   const durationMs = Date.now() - started
 

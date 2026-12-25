@@ -8,6 +8,7 @@ data/
 # арена: решения и результаты прогонов
 arena/*.spec.ts
 arena/*.task.ts
+arena/__checks_*.ts
 arena/result.json
 arena/test-results/
 test-results/
