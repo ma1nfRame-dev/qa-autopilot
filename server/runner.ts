@@ -3,7 +3,7 @@ import fs from 'fs'
 import path from 'path'
 import { TS_CHECKS } from './checks'
 import { PORT } from './config'
-import { MUTATIONS, setBug, PW_FORBIDDEN, TS_FORBIDDEN, CODE_REQUIREMENTS } from './mutations'
+import { MUTATIONS, setBug, PW_FORBIDDEN, TS_FORBIDDEN, TASK_FORBIDDEN, TASK_REQUIRED } from './mutations'
 
 const ROOT = path.join(__dirname, '..')
 const ARENA = path.join(ROOT, 'arena')
@@ -124,7 +124,10 @@ async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'):
   console.log(`[runner] ${mode} | wrote ${fileName} (${code.length}b, exists=${fs.existsSync(file)})`)
 
   // ── 0а. Запрещённые паттерны: нашёл → отклонено ──
-  const forbidden = mode === 'pw' ? PW_FORBIDDEN : TS_FORBIDDEN
+  const forbidden = [
+    ...(mode === 'pw' ? PW_FORBIDDEN : TS_FORBIDDEN),
+    ...(TASK_FORBIDDEN[safeId] ?? []),
+  ]
   for (const f of forbidden) {
     if (f.re.test(code)) {
       console.log(`[runner] forbidden pattern: ${f.why}`)
@@ -140,8 +143,8 @@ async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'):
     }
   }
 
-  // ── 0б. Требования задания: НЕ нашёл нужное → отклонено ──
-  for (const req of CODE_REQUIREMENTS[safeId] ?? []) {
+  // ── 0б. Обязательные паттерны: НЕ нашёл → отклонено ──
+  for (const req of TASK_REQUIRED[safeId] ?? []) {
     if (!req.re.test(code)) {
       console.log(`[runner] requirement not met: ${req.why}`)
       return {

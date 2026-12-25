@@ -228,14 +228,18 @@ export const PW_FORBIDDEN: { re: RegExp; why: string }[] = [
 export const TS_FORBIDDEN: { re: RegExp; why: string }[] = [
   { re: /:\s*any\b|as any/, why: 'any запрещён — типизируй явно' },
 ]
-// Дополнительные требования конкретных заданий:
-export const CODE_REQUIREMENTS: Record<string, { re: RegExp; why: string }[]> = {
+// Запрещённые паттерны конкретных заданий (нашёл → отклонено):
+export const TASK_FORBIDDEN: Record<string, { re: RegExp; why: string }[]> = {
   // «почини флейк»: решение обязано избавиться от исходных антипаттернов
   'm6l2s1': [
     { re: /\.isVisible\s*\(/, why: 'isVisible() + if — проверка без ретрая. Используй await expect(...).toBeVisible()/toBeHidden()' },
     { re: /innerText\s*\(/, why: 'innerText без ожидания — используй await expect(...).toContainText()' },
   ],
-  // экзамен: тестируем ИМЕННО незнакомое приложение, минимум 3 теста и 5 проверок
+}
+
+// Обязательные паттерны конкретных заданий (НЕ нашёл → отклонено):
+export const TASK_REQUIRED: Record<string, { re: RegExp; why: string }[]> = {
+  // экзамен: тестируем ИМЕННО незнакомое приложение, все три сценария
   'm10l1s1': [
     { re: /\/library\.html/, why: 'экзамен сдается на приложении /library.html — открой его и тестируй его' },
     { re: /getByPlaceholder\s*\(\s*['"`]Поиск/, why: 'не найдена работа с поиском — первый сценарий экзамена (search filters catalog)' },
