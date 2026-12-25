@@ -1,0 +1,3 @@
+QA Autopilot report
+Generated: today
+Tests: 10, passed: 10

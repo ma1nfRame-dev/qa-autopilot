@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>QA Playground — Files</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header><h1>📎 Файлы: загрузка и скачивание</h1><span class="tag">qa-playground</span></header>
+  <nav class="links">
+    <a href="login.html">Login</a>
+    <a href="tabs.html">Tabs</a>
+    <a href="files.html">Files</a>
+    <a href="iframe.html">Iframe</a>
+  </nav>
+  <div class="card">
+    <h2>Загрузить файл</h2>
+    <input type="file" id="upload-input">
+    <div id="upload-result" class="msg ok"></div>
+  </div>
+  <div class="card">
+    <h2>Скачать отчёт</h2>
+    <p class="hint">Файл report.txt (67 байт) — проверь suggestedFilename и содержимое после saveAs.</p>
+    <a id="download-link" href="data:text/plain;charset=utf-8,QA%20Autopilot%20report%0AGenerated%3A%20today%0ATests%3A%2010%2C%20passed%3A%2010" download="report.txt" class="btn">⬇ Скачать report.txt</a>
+  </div>
+</div>
+<script>
+document.getElementById('upload-input').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const box = document.getElementById('upload-result');
+  box.textContent = '📤 Загружен: ' + f.name + ' (' + f.size + ' байт)';
+  box.className = 'msg ok';
+});
+</script>
+</body>
+</html>
