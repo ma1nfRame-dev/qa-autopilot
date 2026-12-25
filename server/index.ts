@@ -9,7 +9,19 @@ const app = express()
 app.use(express.json({ limit: '2mb' }))
 
 const ROOT = path.join(__dirname, '..')
-const PORT = 3901
+export const PORT = Number(process.env.PORT) || 3901
+
+// Ученик ходит только со своей машины: слушаем 127.0.0.1 и отвергаем чужие Host
+const ALLOWED_HOSTS = /^(localhost|127\.0\.0\.1)(:\d+)?$/
+
+app.use((req, res, next) => {
+  const host = req.headers.host || ''
+  if (!ALLOWED_HOSTS.test(host)) {
+    res.status(421).type('text/plain').send('Misdirected Request: unexpected Host header')
+    return
+  }
+  next()
+})
 
 // --- учебный полигон (сайт-мишень для тестов) ---
 // в корне: page.goto('/login.html') с baseURL сервера попадает прямо сюда
@@ -172,7 +184,7 @@ app.get(/^\/(?!api|playground).*/, (req, res) => {
   res.sendFile(path.join(ROOT, 'dist', 'index.html'))
 })
 
-app.listen(PORT, () => {
-  console.log(`\n  🚀 QA Autopilot server:  http://localhost:${PORT}`)
-  console.log(`  🎯 Playground (мишень):  http://localhost:${PORT}/playground/login.html\n`)
+app.listen(PORT, '127.0.0.1', () => {
+  console.log(`\n  🚀 QA Autopilot server:  http://127.0.0.1:${PORT}`)
+  console.log(`  🎯 Playground (мишень):  http://127.0.0.1:${PORT}/playground/login.html\n`)
 })

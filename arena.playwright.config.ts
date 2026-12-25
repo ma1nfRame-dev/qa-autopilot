@@ -9,7 +9,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['json', { outputFile: './arena/result.json' }]],
   use: {
-    baseURL: 'http://localhost:3901',
+    baseURL: process.env.PLAYGROUND_URL || 'http://127.0.0.1:3901',
     headless: true,
     screenshot: 'only-on-failure',
     trace: 'off',
