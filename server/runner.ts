@@ -3,7 +3,7 @@ import fs from 'fs'
 import path from 'path'
 import { TS_CHECKS } from './checks'
 import { PORT } from './config'
-import { MUTATIONS, setBug } from './mutations'
+import { MUTATIONS, setBug, PW_FORBIDDEN, TS_FORBIDDEN, CODE_REQUIREMENTS } from './mutations'
 
 const ROOT = path.join(__dirname, '..')
 const ARENA = path.join(ROOT, 'arena')
@@ -112,6 +112,26 @@ async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'):
 
   console.log(`[runner] ${mode} | wrote ${fileName} (${code.length}b, exists=${fs.existsSync(file)})`)
 
+  // ── 0. Запрещённые паттерны (скрытые серверные требования) ──
+  const forbidden = [
+    ...(mode === 'pw' ? PW_FORBIDDEN : TS_FORBIDDEN),
+    ...(CODE_REQUIREMENTS[safeId] ?? []),
+  ]
+  for (const f of forbidden) {
+    if (f.re.test(code)) {
+      console.log(`[runner] forbidden pattern: ${f.why}`)
+      return {
+        ok: false,
+        passed: 0,
+        failed: 1,
+        durationMs: 0,
+        output: `❌ Задание не засчитано: ${f.why}.`,
+        errorSummary: 'forbidden pattern',
+        screenshots: [],
+      }
+    }
+  }
+
   // ── 1. typecheck (strict) ДО запуска ──
   const tscError = await typecheckStrict(fileName)
   if (tscError) {
@@ -173,9 +193,10 @@ async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'):
 
   const durationMs = Date.now() - started
 
-  const runPwOnce = async (): Promise<{ ok: boolean; passed: number; failed: number; output: string; errorSummary: string | null }> => {
+  const runPwOnce = async (opts: { bug?: boolean } = {}): Promise<{ ok: boolean; passed: number; failed: number; output: string; errorSummary: string | null }> => {
     if (fs.existsSync(RESULT_FILE)) fs.unlinkSync(RESULT_FILE)
-    const out = await spawnCmd(args, { PLAYGROUND_URL: `http://127.0.0.1:${PORT}` })
+    const runArgs = opts.bug ? [...args, '--timeout=14000'] : args
+    const out = await spawnCmd(runArgs, { PLAYGROUND_URL: `http://127.0.0.1:${PORT}` })
     const json = readResultFile()
     if (json) {
       const stats = json.stats || {}
@@ -225,7 +246,7 @@ async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'):
       setBug(mut.id)
       let bugRun
       try {
-        bugRun = await runPwOnce()
+        bugRun = await runPwOnce({ bug: true })
       } finally {
         setBug(null)
       }

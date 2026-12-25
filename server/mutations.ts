@@ -106,7 +106,7 @@ export const MUTATIONS: Record<string, Mutation[]> = {
 
   // ── m7l2: API × UI перекрёстно ──
   'm7l2s1': [
-    M('m7l2', 'shop.html', 'цена без пробела-разделителя', "toLocaleString('ru') + ' ₽'", "toLocaleString('ru') + '₽'"),
+    M('m7l2', 'shop.html', 'цена без пробела-разделителя', "toLocaleString('ru') + ' ₽</td>", "toLocaleString('ru') + '₽</td>"),
     M('m7l2', 'shop.html', 'остаток всегда 0', "class=\"stock\" data-id=\"' + p.id + '\">' + p.stock", "class=\"stock\" data-id=\"' + p.id + '\">0"),
   ],
 
@@ -118,7 +118,7 @@ export const MUTATIONS: Record<string, Mutation[]> = {
 
   // ── m8l3: моки page.route ──
   'm8l3s3': [
-    M('m8l3', 'shop.html', 'цена без пробела-разделителя', "toLocaleString('ru') + ' ₽'", "toLocaleString('ru') + '₽'"),
+    M('m8l3', 'shop.html', 'цена без пробела-разделителя', "toLocaleString('ru') + ' ₽</td>", "toLocaleString('ru') + '₽</td>"),
     M('m8l3', 'shop.html', 'товары с нулевым остатком не рендерятся', "PRODUCTS.map(p =>", 'PRODUCTS.filter(p => p.stock > 0).map(p =>'),
   ],
 
@@ -197,3 +197,24 @@ export function validateMutations(): void {
     ? `[mutations] ✓ ${Object.keys(MUTATIONS).length} заданий с мутациями, все find-строки на месте`
     : `[mutations] ⚠ ${bad} проблемных мутаций`)
 }
+
+// ═══ Запрещённые паттерны в коде ученика (проверяются сервером, скрыто) ═══
+// Общие для всех pw-задач:
+export const PW_FORBIDDEN: { re: RegExp; why: string }[] = [
+  { re: /waitForTimeout\s*\(/, why: 'waitForTimeout — это сон, а не ожидание. Жди условия: await expect(...), waitFor, waitForURL' },
+  { re: /locator\s*\(\s*['"`]xpath=/i, why: 'XPath запрещён без причины — используй getBy*-локаторы' },
+  { re: /:\s*any\b|as any/, why: 'any запрещён — типизируй явно' },
+]
+// Для ts-задач:
+export const TS_FORBIDDEN: { re: RegExp; why: string }[] = [
+  { re: /:\s*any\b|as any/, why: 'any запрещён — типизируй явно' },
+]
+// Дополнительные требования конкретных заданий:
+export const CODE_REQUIREMENTS: Record<string, { re: RegExp; why: string }[]> = {
+  // «почини флейк»: решение обязано избавиться от исходных антипаттернов
+  'm6l2s1': [
+    { re: /\.isVisible\s*\(/, why: 'isVisible() + if — проверка без ретрая. Используй await expect(...).toBeVisible()/toBeHidden()' },
+    { re: /innerText\s*\(/, why: 'innerText без ожидания — используй await expect(...).toContainText()' },
+  ],
+}
+

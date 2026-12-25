@@ -109,7 +109,7 @@ app.use('/api', pgApi)
 
 // --- скриншоты проваленных тестов ---
 app.get('/api/artifact/*', (req, res) => {
-  const rel = decodeURIComponent(req.params[0] || '')
+  const rel = decodeURIComponent((req.params as Record<string, string>)[0] || '')
   const file = path.join(ROOT, 'arena', 'test-results', rel)
   if (file.startsWith(path.join(ROOT, 'arena')) && fs.existsSync(file)) {
     res.sendFile(file)
@@ -198,6 +198,16 @@ app.post('/api/run-test', async (req, res) => {
     res.json(result)
   } catch (e: any) {
     res.status(500).json({ error: String(e?.message || e) })
+  }
+})
+
+// --- внутренний shutdown для CI-скрипта (только с ALLOW_SHUTDOWN=1) ---
+app.post('/api/__shutdown', (req, res) => {
+  if (process.env.ALLOW_SHUTDOWN === '1') {
+    res.json({ ok: true })
+    setTimeout(() => process.exit(0), 150)
+  } else {
+    res.status(403).end()
   }
 })
 

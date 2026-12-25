@@ -189,15 +189,15 @@ test('test3', async ({ page }) => {
   await page.waitForTimeout(800)
   expect(await page.locator('#success-msg').innerText()).toContain('Успешный')
 })`,
-          solution: `import { test, expect } from '@playwright/test'
+          solution: `import { test, expect, Page } from '@playwright/test'
 
-const goToLogin = async (page: any) => {
+const fillUsername = async (page: Page): Promise<void> => {
   await page.goto('/login.html')
   await page.getByRole('textbox', { name: 'Username' }).fill('student')
 }
 
 test('successful login shows welcome message', async ({ page }) => {
-  await goToLogin(page)
+  await fillUsername(page)
   await page.getByRole('textbox', { name: 'Password' }).fill('qwerty123')
   await page.getByRole('button', { name: 'Sign in' }).click()
 
@@ -205,7 +205,7 @@ test('successful login shows welcome message', async ({ page }) => {
 })
 
 test('wrong password shows error message', async ({ page }) => {
-  await goToLogin(page)
+  await fillUsername(page)
   await page.getByRole('textbox', { name: 'Password' }).fill('bad')
   await page.getByRole('button', { name: 'Sign in' }).click()
 
