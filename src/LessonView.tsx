@@ -144,25 +144,46 @@ function QuizStep({
   const [showExplain, setShowExplain] = useState(false)
   const correct = picked === step.correct
 
+  // Детерминированный шаффл: сид = id шага → порядок стабилен между рендерами,
+  // но разный у разных квизов — верный ответ не «прилипает» к одной позиции
+  const order = useMemo(() => {
+    let h = 2166136261
+    for (let i = 0; i < step.id.length; i++) {
+      h ^= step.id.charCodeAt(i)
+      h = Math.imul(h, 16777619)
+    }
+    const rand = () => {
+      h ^= h << 13; h ^= h >>> 17; h ^= h << 5
+      return ((h >>> 0) % 10000) / 10000
+    }
+    const idx = step.options.map((_, i) => i)
+    for (let i = idx.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1))
+      ;[idx[i], idx[j]] = [idx[j], idx[i]]
+    }
+    return idx
+  }, [step.id])
+
   return (
     <div className="step-card quiz">
       <h1>Квиз</h1>
       <div className="quiz-question">{step.question}</div>
       <div className="quiz-options">
-        {step.options.map((opt, i) => {
+        {order.map((origIdx, displayIdx) => {
+          const opt = step.options[origIdx]
           let cls = 'opt'
           if (showExplain) {
-            if (i === step.correct) cls += ' right'
-            else if (i === picked) cls += ' wrong'
-          } else if (i === picked) cls += ' picked'
+            if (origIdx === step.correct) cls += ' right'
+            else if (origIdx === picked) cls += ' wrong'
+          } else if (origIdx === picked) cls += ' picked'
           return (
             <button
-              key={i}
+              key={origIdx}
               className={cls}
-              onClick={() => { setPicked(i); setShowExplain(true) }}
+              onClick={() => { setPicked(origIdx); setShowExplain(true) }}
               disabled={showExplain}
             >
-              <span className="opt-letter">{String.fromCharCode(65 + i)}</span>
+              <span className="opt-letter">{String.fromCharCode(65 + displayIdx)}</span>
               {opt}
             </button>
           )
