@@ -5,6 +5,7 @@ import { load, save, Progress } from './store'
 import { runUserTest } from './runner'
 import { ACHIEVEMENTS } from './achievements'
 import { PORT, HOST } from './config'
+import { setBug, getBug, serveBuggedFile, validateMutations } from './mutations'
 
 const app = express()
 app.use(express.json({ limit: '2mb' }))
@@ -19,6 +20,18 @@ app.use((req, res, next) => {
   if (!ALLOWED_HOSTS.test(host)) {
     res.status(421).type('text/plain').send('Misdirected Request: unexpected Host header')
     return
+  }
+  next()
+})
+
+// ── мутации полигона: активный баг подменяет файл ──
+app.use((req, res, next) => {
+  if (req.method === 'GET') {
+    const bugged = serveBuggedFile(req.url)
+    if (bugged) {
+      res.type(bugged.contentType).send(bugged.content)
+      return
+    }
   }
   next()
 })
@@ -57,6 +70,16 @@ pgApi.get('/users/:id', (req, res) => {
 
 pgApi.post('/login', (req, res) => {
   const { username, password } = req.body || {}
+  // мутации для задания m7l1s3: ломаем контракт логина
+  const bug = getBug()
+  if (bug === 'm7l1:notoken' && username === 'student' && password === 'qwerty123') {
+    res.json({ ok: true })
+    return
+  }
+  if (bug === 'm7l1:alwaysok') {
+    res.status(200).json({ ok: true, token: 'fake-jwt-token', user: { name: username } })
+    return
+  }
   if (username === 'student' && password === 'qwerty123') {
     res.json({ ok: true, token: 'fake-jwt-token-' + Date.now(), user: { name: username, role: 'student' } })
   } else {
@@ -185,6 +208,7 @@ app.get(/^\/(?!api|playground).*/, (req, res) => {
 })
 
 app.listen(PORT, HOST, () => {
+  validateMutations()
   console.log(`\n  🚀 QA Autopilot server:  http://127.0.0.1:${PORT}`)
   console.log(`  🎯 Playground (мишень):  http://127.0.0.1:${PORT}/playground/login.html\n`)
 })

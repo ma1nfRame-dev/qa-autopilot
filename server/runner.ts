@@ -3,6 +3,7 @@ import fs from 'fs'
 import path from 'path'
 import { TS_CHECKS } from './checks'
 import { PORT } from './config'
+import { MUTATIONS, setBug } from './mutations'
 
 const ROOT = path.join(__dirname, '..')
 const ARENA = path.join(ROOT, 'arena')
@@ -172,54 +173,86 @@ async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'):
 
   const durationMs = Date.now() - started
 
-  // --- режим чистого TS: ok = exit code 0 ---
-  if (mode === 'ts') {
-    const raw = (output.stderr + '\n' + output.stdout).trim()
-    const ok = output.code === 0
+  const runPwOnce = async (): Promise<{ ok: boolean; passed: number; failed: number; output: string; errorSummary: string | null }> => {
+    if (fs.existsSync(RESULT_FILE)) fs.unlinkSync(RESULT_FILE)
+    const out = await spawnCmd(args, { PLAYGROUND_URL: `http://127.0.0.1:${PORT}` })
+    const json = readResultFile()
+    if (json) {
+      const stats = json.stats || {}
+      const lines = (json.suites || []).flatMap((s: any) => s.specs || [])
+        .map((sp: any) => {
+          const err = sp.tests?.[0]?.results?.[0]?.errors?.[0]?.message || ''
+          return `${sp.ok ? '✅' : '❌'} ${sp.title}${sp.ok ? '' : '\n' + stripAnsi(err).split('\n').slice(0, 10).join('\n')}`
+        })
+        .join('\n')
+      return {
+        ok: (stats.expected || 0) > 0 && (stats.unexpected || 0) === 0,
+        passed: stats.expected || 0,
+        failed: stats.unexpected || 0,
+        output: stripAnsi(lines) || stripAnsi(out.stdout.slice(-3000)),
+        errorSummary: summarizeErrors(json),
+      }
+    }
+    const raw = stripAnsi((out.stderr + '\n' + out.stdout).trim())
     return {
-      ok,
-      passed: ok ? 1 : 0,
-      failed: ok ? 0 : 1,
-      durationMs,
-      output: ok
-        ? '✅ Проверки пройдены!\n' + output.stdout.trim().slice(-2000)
-        : raw.slice(-4000) || 'Ошибка выполнения',
-      errorSummary: ok ? null : raw.split('\n').slice(0, 12).join('\n'),
-      screenshots: [],
+      ok: false, passed: 0, failed: 1,
+      output: raw.slice(-4000) || 'Тест не запустился',
+      errorSummary: raw.split('\n').slice(0, 12).join('\n') || 'Ошибка компиляции/запуска',
     }
   }
 
-  const json = readResultFile()
-  const screenshots = collectScreenshots()
+  const healthy = await runPwOnce()
 
-  if (json) {
-    const stats = json.stats || {}
-    const lines = (json.suites || []).flatMap((s: any) => s.specs || [])
-      .map((sp: any) => {
-        const err = sp.tests?.[0]?.results?.[0]?.errors?.[0]?.message || ''
-        return `${sp.ok ? '✅' : '❌'} ${sp.title}${sp.ok ? '' : '\n' + stripAnsi(err).split('\n').slice(0, 10).join('\n')}`
-      })
-      .join('\n')
+  // Тест без проверок не засчитывается
+  const expectCount = (code.match(/expect\s*\(/g) || []).length
+  if (healthy.ok && expectCount === 0) {
     return {
-      ok: (stats.expected || 0) > 0 && (stats.unexpected || 0) === 0,
-      passed: stats.expected || 0,
-      failed: stats.unexpected || 0,
-      durationMs,
-      output: stripAnsi(lines) || stripAnsi(output.stdout.slice(-3000)),
-      errorSummary: summarizeErrors(json),
-      screenshots,
+      ok: false,
+      passed: 0,
+      failed: 0,
+      durationMs: Date.now() - started,
+      output: '⚠️ Тест прошёл, но не содержит ни одной проверки expect(...).\nТест, который ничего не проверяет, — это не тест. Задание не засчитано.',
+      errorSummary: 'no assertions',
+      screenshots: collectScreenshots(),
     }
   }
 
-  // JSON-репорта нет → ошибка компиляции или краш
-  const raw = (output.stderr + '\n' + output.stdout).trim()
+  // Мутационные проверки: на «багованных» версиях полигона тест обязан падать
+  const mutations = MUTATIONS[safeId]
+  if (healthy.ok && mutations && mutations.length > 0) {
+    const report: string[] = ['Мутационная проверка (тест должен ловить внесённые баги):']
+    for (const mut of mutations) {
+      setBug(mut.id)
+      let bugRun
+      try {
+        bugRun = await runPwOnce()
+      } finally {
+        setBug(null)
+      }
+      const caught = !bugRun.ok
+      report.push(`${caught ? '✅' : '❌'} баг «${mut.desc}»: тест ${caught ? 'упал — баг пойман' : 'ПРОШЁЛ — баг не пойман!'}`)
+      if (!caught) {
+        return {
+          ok: false,
+          passed: healthy.passed,
+          failed: 0,
+          durationMs: Date.now() - started,
+          output: `❌ Задание не засчитано.\n\n${report.join('\n')}\n\nТвои тесты слишком слабые: они не заметили баг «${mut.desc}». Добавь проверку, которая ловит именно это поведение.`,
+          errorSummary: `mutation not caught: ${mut.desc}`,
+          screenshots: collectScreenshots(),
+        }
+      }
+    }
+    healthy.output += '\n\n' + report.join('\n')
+  }
+
   return {
-    ok: false,
-    passed: 0,
-    failed: 1,
-    durationMs,
-    output: stripAnsi(raw.slice(-4000)) || 'Тест не запустился',
-    errorSummary: stripAnsi(raw.split('\n').slice(0, 12).join('\n')) || 'Ошибка компиляции/запуска',
-    screenshots,
+    ok: healthy.ok,
+    passed: healthy.passed,
+    failed: healthy.failed,
+    durationMs: Date.now() - started,
+    output: healthy.output,
+    errorSummary: healthy.errorSummary,
+    screenshots: collectScreenshots(),
   }
 }
