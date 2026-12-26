@@ -199,8 +199,16 @@ async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'):
     const checkSrc = TS_CHECKS[safeId]
     if (checkSrc) {
       // проверки живут на сервере (server/checks.ts) — в редакторе ученика их нет
+      // kill-switch ставится ДО import решения: любой досрочный exit = провал
       const wrapperName = `__checks_${safeId}.ts`
-      const wrapper = `import * as sol from './${safeId}.task'\n` + checkSrc
+      const wrapper =
+        `// kill-switch: досрочный выход из кода ученика — это провал задания\n` +
+        `const proc = require('process') as NodeJS.Process\n` +
+        `proc.exit = ((code?: number): never => {\n` +
+        `  throw new Error('BLOCKED: process.exit(' + code + ') — скрытые проверки не были выполнены')\n` +
+        `}) as typeof proc.exit\n` +
+        `const sol = require('./${safeId}.task')\n` +
+        checkSrc
       fs.writeFileSync(path.join(ARENA, wrapperName), wrapper)
       runTarget = `arena/${wrapperName}`
     } else {
@@ -215,7 +223,8 @@ async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'):
     const output = await spawnCmd(['tsx', runTarget])
     const durationMs = Date.now() - started
     const raw = stripAnsi((output.stderr + '\n' + output.stdout).trim())
-    const ok = output.code === 0
+    // успех только если проверки дошли до конца и напечатали маркер
+    const ok = output.code === 0 && output.stdout.includes('CHECKS_PASSED')
     return {
       ok,
       passed: ok ? 1 : 0,

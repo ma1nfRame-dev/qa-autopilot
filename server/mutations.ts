@@ -227,6 +227,7 @@ export const PW_FORBIDDEN: { re: RegExp; why: string }[] = [
 // Для ts-задач:
 export const TS_FORBIDDEN: { re: RegExp; why: string }[] = [
   { re: /:\s*any\b|as any/, why: 'any запрещён — типизируй явно' },
+  { re: /\bprocess\b/, why: 'process запрещён в ts-заданиях: успех определяется только скрытыми проверками, выполненными до конца' },
 ]
 // Запрещённые паттерны конкретных заданий (нашёл → отклонено):
 export const TASK_FORBIDDEN: Record<string, { re: RegExp; why: string }[]> = {
