@@ -12,6 +12,7 @@ arena/__checks_*.ts
 arena/result.json
 arena/*.txt
 arena/test-results/
+arena-ci/
 test-results/
 
 # среда

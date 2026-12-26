@@ -6,7 +6,8 @@ import { PORT } from './config'
 import { MUTATIONS, setBug, PW_FORBIDDEN, TS_FORBIDDEN, TASK_FORBIDDEN, TASK_REQUIRED } from './mutations'
 
 const ROOT = path.join(__dirname, '..')
-const ARENA = path.join(ROOT, 'arena')
+// арену можно изолировать по инстансу (CI-матрица использует свою), чтобы параллельные серверы не дрались за файлы
+const ARENA = path.join(ROOT, process.env.ARENA_DIR || 'arena')
 const RESULT_FILE = path.join(ARENA, 'result.json')
 
 export interface RunResult {
@@ -248,7 +249,9 @@ async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'):
 
   const runPwOnce = async (opts: { bug?: boolean } = {}): Promise<{ ok: boolean; passed: number; failed: number; output: string; errorSummary: string | null }> => {
     if (fs.existsSync(RESULT_FILE)) fs.unlinkSync(RESULT_FILE)
-    const runArgs = opts.bug ? [...args, '--timeout=14000'] : args
+    // healthy и bug-прогоны идут с идентичными аргументами и таймаутом —
+    // ученик не должен иметь возможности отличить режим
+    const runArgs = [...args, '--timeout=20000']
     const out = await spawnCmd(runArgs, { PLAYGROUND_URL: `http://127.0.0.1:${PORT}` })
     const json = readResultFile()
     if (json) {

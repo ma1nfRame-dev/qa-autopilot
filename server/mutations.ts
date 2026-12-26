@@ -223,6 +223,13 @@ export const PW_FORBIDDEN: { re: RegExp; why: string }[] = [
   { re: /waitForTimeout\s*\(/, why: 'waitForTimeout — это сон, а не ожидание. Жди условия: await expect(...), waitFor, waitForURL' },
   { re: /locator\s*\(\s*['"`]xpath=/i, why: 'XPath запрещён без причины — используй getBy*-локаторы' },
   { re: /:\s*any\b|as any/, why: 'any запрещён — типизируй явно' },
+  { re: /\bprocess\b/, why: 'process недоступен в тестах: режим прогона не должен быть детектируем' },
+  { re: /\btest\s*\.\s*info\b/, why: 'test.info() недоступен: тест не должен знать контекст прогона' },
+  { re: /\bimport\s*\(\s*['"`]/, why: 'динамический импорт запрещён — только import from @playwright/test' },
+  { re: /\brequire\s*\(/, why: 'require запрещён — только import from @playwright/test' },
+  { re: /\bfrom\s+['"](?!@playwright\/test['"])\w/, why: 'импортировать можно только @playwright/test' },
+  { re: /^\s*import\s+['"](?!@playwright\/test['"])/m, why: 'импортировать можно только @playwright/test' },
+  { re: /\bfs\s*\.\s*(readFile|writeFile|existsSync|appendFile|copyFile|mkdir|readdir|unlink)/, why: 'fs недоступен в тестах' },
 ]
 // Для ts-задач:
 export const TS_FORBIDDEN: { re: RegExp; why: string }[] = [

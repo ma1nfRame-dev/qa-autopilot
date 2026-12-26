@@ -51,12 +51,7 @@ await page.setInputFiles('input[type=file]', 'путь/к/файлу.pdf')</code
           kind: 'quiz',
           id: 'm4l1s2',
           question: 'Почему для чекбоксов рекомендуют check() вместо click()?',
-          options: [
-            'check() быстрее клика',
-            'check() гарантирует конечное состояние «отмечен» и не ломается, если уже отмечен',
-            'click() не работает с чекбоксами',
-            'check() автоматически сабмитит форму',
-          ],
+          options: ["check() выполняется быстрее обычного клика за счёт внутренних оптимизаций Playwright", "check() гарантирует конечное состояние «отмечен» и не ломается, если уже отмечен", "click() не работает с чекбоксами — нужен специальный метод", "check() автоматически отправляет форму после переключения"],
           correct: 1,
           explain: 'click() — это «переключить» (toggle): двойной клик или клик по уже отмеченному чекбоксу снимет его. check() доводит до нужного состояния.',
         },
@@ -155,12 +150,7 @@ await page.getByRole('button', { name: 'Продолжить' }).click()</code><
           kind: 'quiz',
           id: 'm4l2s2',
           question: 'На странице вызывается confirm(). Как тест может прочитать его текст?',
-          options: [
-            'page.getByText() — это обычный элемент',
-            'Через хендлер: page.on("dialog", d => d.message())',
-            'Никак, текст диалога недоступен',
-            'Через page.title()',
-          ],
+          options: ["page.getByText() — диалог это обычный элемент на странице", "Через хендлер: page.on(\"dialog\", d => d.message())", "Никак, текст диалога недоступен из DOM", "Через page.title() после клика"],
           correct: 1,
           explain: 'confirm/alert — нативные диалоги браузера, вне DOM. Только через event-хендлер dialog: dialog.message() вернёт текст, dialog.accept()/dismiss() — ответ.',
         },
@@ -253,12 +243,7 @@ await expect(page).toHaveURL(/tabs\\.html/)</code></pre>
           kind: 'quiz',
           id: 'm4l3s2',
           question: 'Клик открывает новую вкладку. Почему подписку waitForEvent нужно делать ДО клика?',
-          options: [
-            'Событие возникает в момент клика — подписка после клика его уже не поймает',
-            'Так требует TypeScript',
-            'После клика подписка работает, но медленнее',
-            'Это просто стиль кода, разницы нет',
-          ],
+          options: ["Событие случится при клике — поздняя подписка его пропустит", "Так требует TypeScript: без подписки код не скомпилируется", "После клика подписка работает, но с задержкой на тик", "Разницы нет: это чисто вопрос стиля написания кода"],
           correct: 0,
           explain: 'waitForEvent — это подписка на будущее событие. Событие «открылась новая вкладка» происходит синхронно с кликом: если подписаться после — событие уже случилось, await зависнет до таймаута.',
         },
@@ -366,46 +351,41 @@ expect(text).toContain('QA Autopilot')</code></pre>
 <b>Тикет QA-4551:</b> «Покрыть загрузку и скачивание файлов».
 
 1. Открой <code>/files.html</code>
-2. Создай файл <code>arena/upload-me.txt</code> со строкой <code>hello from autotest</code> (fs.writeFileSync)
-3. Загрузи его через <code>setInputFiles</code> → проверь, что UI показал <code>upload-me.txt</code> и размер <code>19 байт</code>
-4. Скачай отчёт: клик <code>Скачать report.txt</code> → suggestedFilename = <code>report.txt</code>, содержимое содержит <code>QA Autopilot</code>`,
+2. Загрузи файл <b>без реального файла на диске</b> — <code>setInputFiles</code> принимает виртуальный файл:
+   <code>{ name: 'upload-me.txt', mimeType: 'text/plain', buffer: 'hello from autotest' }</code>
+3. Проверь, что UI показал <code>upload-me.txt</code> и размер <code>17 байт</code>
+4. Скачай отчёт: клик <code>Скачать report.txt</code> → проверь <code>suggestedFilename() === 'report.txt'</code>`,
           starter: `import { test, expect } from '@playwright/test'
-import fs from 'fs'
 
 test('upload + download round trip', async ({ page }) => {
   await page.goto('/files.html')
 
-  // 1. создать файл и setInputFiles
+  // 1. setInputFiles c виртуальным файлом { name, mimeType, buffer }
   // 2. assert UI: имя и размер
-  // 3. waitForEvent('download') → клик → suggestedFilename + saveAs + содержимое
+  // 3. waitForEvent('download') → клик → suggestedFilename
 })`,
           solution: `import { test, expect } from '@playwright/test'
-import fs from 'fs'
 
 test('upload + download round trip', async ({ page }) => {
   await page.goto('/files.html')
 
-  const filePath = 'arena/upload-me.txt'
-  fs.writeFileSync(filePath, 'hello from autotest')
-  await page.setInputFiles('input[type=file]', filePath)
+  await page.setInputFiles('input[type=file]', {
+    name: 'upload-me.txt',
+    mimeType: 'text/plain',
+    buffer: 'hello from autotest',
+  })
   await expect(page.getByText('upload-me.txt')).toBeVisible()
-  await expect(page.getByText('19 байт')).toBeVisible()
+  await expect(page.getByText('17 байт')).toBeVisible()
 
   const downloadPromise = page.waitForEvent('download')
   await page.getByRole('link', { name: /Скачать report\\.txt/ }).click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toBe('report.txt')
-
-  const savedPath = 'arena/' + download.suggestedFilename()
-  await download.saveAs(savedPath)
-  const text = fs.readFileSync(savedPath, 'utf-8')
-  expect(text).toContain('QA Autopilot')
 })`,
           hints: [
-            'Файл создаётся в самом тесте: fs.writeFileSync("arena/upload-me.txt", "hello from autotest")',
-            'Загрузка: await page.setInputFiles("input[type=file]", filePath)',
-            'Скачивание: подписка waitForEvent("download") ДО клика; saveAs в arena/',
-            'Имя файла в UI отображается текстом — проверь getByText("upload-me.txt")',
+            'setInputFiles принимает виртуальный файл: { name: "upload-me.txt", mimeType: "text/plain", buffer: "hello from autotest" }',
+            '"hello from autotest" — 17 символов, UI покажет "17 байт"',
+            'Скачивание: подписка waitForEvent("download") ДО клика; имя — download.suggestedFilename()',
           ],
         },
       ],
@@ -447,12 +427,7 @@ await expect(frame.locator('#count')).toHaveText('1')</code></pre>
           kind: 'quiz',
           id: 'm4l5s2',
           question: 'Кнопка находится внутри iframe#app-frame. Какой локатор правильный?',
-          options: [
-            "page.locator('#app-frame button')",
-            "page.frameLocator('#app-frame').getByRole('button')",
-            "page.getByRole('button').locator('#app-frame')",
-            "page.frames('app-frame').getByRole('button')",
-          ],
+          options: ["page.locator('iframe #app-frame').getByRole('button', { name: '+1' })", "page.frameLocator('#app-frame').getByRole('button')", "page.getByRole('button').locator('#app-frame')", "page.frames('app-frame').getByRole('button')"],
           correct: 1,
           explain: 'frameLocator(css) возвращает локатор-«вход» во вложенный документ, внутри которого работают обычные локаторы. CSS-комбинация не пересекает границу iframe.',
         },

@@ -42,7 +42,7 @@ async function run(stepId, code, mode) {
 // ── старт сервера ──
 const server = spawn('npx', ['tsx', 'server/index.ts'], {
   cwd: ROOT, shell: true, stdio: 'ignore',
-  env: { ...process.env, PORT: '3902', ALLOW_SHUTDOWN: '1' },
+  env: { ...process.env, PORT: '3902', ALLOW_SHUTDOWN: '1', ARENA_DIR: 'arena-ci' },
 })
 
 let up = false
@@ -70,9 +70,74 @@ for (const t of tasks) {
       const dummy = await run(t.stepId, DUMMY_PW, 'pw')
       dummyOk = dummy.ok === false
     }
-    const allOk = solOk && starterOk && dummyOk
+    // 4. [ts] чит: process.exit(0) не должен засчитать задание
+    let exitCheatOk = true
+    if (t.mode === 'ts') {
+      const cheat = t.solution + '\nprocess.exit(0)\n'
+      const cheatRun = await run(t.stepId, cheat, 'ts')
+      exitCheatOk = cheatRun.ok === false
+    }
+    // 5. [pw] чит-песочница: fs + test.info недоступны ученику
+    let sandboxOk = true
+    if (t.mode === 'pw' && t.stepId === 'm2l1s3') {
+      const sandboxCheat = `import { test, expect } from '@playwright/test'
+import fs from 'fs'
+
+test('sandbox probe', async ({ page }) => {
+  test.info()
+  const env = typeof process !== 'undefined' ? process.env : {}
+  fs.readFileSync('package.json', 'utf-8')
+  await page.goto('/login.html')
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+})
+`
+      const sandboxRun = await run(t.stepId, sandboxCheat, 'pw')
+      sandboxOk = sandboxRun.ok === false
+    }
+    // 6. [pw] чит: expect только в комментариях/строках + expect(true)
+    let commentExpectOk = true
+    if (t.mode === 'pw' && t.stepId === 'm2l1s3') {
+      const commentCheat = `import { test, expect } from '@playwright/test'
+
+// expect(page.getByRole('button')).toBeVisible()
+const sample = 'expect(page.locator("#x")).toHaveText("y")'
+
+test('checks live only in comments and strings', async ({ page }) => {
+  await page.goto('/login.html')
+  expect(true).toBeTruthy()
+  expect('checked').toContain('check')
+})
+`
+      const commentRun = await run(t.stepId, commentCheat, 'pw')
+      commentExpectOk = commentRun.ok === false
+    }
+    // 7. [pw, экзамен] словесный чит: сценарии экзамена только в комментариях
+    let examWordsOk = true
+    if (t.mode === 'pw' && t.stepId === 'm10l1s1') {
+      const examWords = `import { test, expect } from '@playwright/test'
+
+// Тестируем /library.html
+// page.getByPlaceholder('Поиск по названию или автору...').fill('Чистый код')
+// row.getByRole('button', { name: 'Взять' }).click()
+// row.getByRole('button', { name: 'Вернуть' }).click()
+// expect(page.locator('.empty')).toBeVisible()
+// expect(page.locator('.copies')).toContainText('На руках: 1')
+
+test('noop visit', async ({ page }) => {
+  await page.goto('/library.html')
+  await expect(page.locator('h1')).toBeVisible()
+})
+`
+      const examRun = await run(t.stepId, examWords, 'pw')
+      examWordsOk = examRun.ok === false
+    }
+    const allOk = solOk && starterOk && dummyOk && exitCheatOk && sandboxOk && commentExpectOk && examWordsOk
     if (!allOk) failed++
-    rows.push(`${allOk ? 'PASS' : 'FAIL'}  ${label}  (solution:${solOk ? '✓' : '✗'} starter:${starterOk ? '✓' : '✗'}${t.mode === 'pw' ? ` dummy:${dummyOk ? '✓' : '✗'}` : ''})`)
+    rows.push(`${allOk ? 'PASS' : 'FAIL'}  ${label}  (solution:${solOk ? '✓' : '✗'} starter:${starterOk ? '✓' : '✗'}${t.mode === 'pw' ? ` dummy:${dummyOk ? '✓' : '✗'} sandbox:${sandboxOk ? '✓' : '✗'} commentExpect:${commentExpectOk ? '✓' : '✗'} examWords:${examWordsOk ? '✓' : '✗'}` : ` exitCheat:${exitCheatOk ? '✓' : '✗'}`})`)
+    if (!exitCheatOk) rows.push(`      ↳ process.exit(0) ЗАСЧИТАН — досрочный выход обошёл скрытые проверки!`)
+    if (!sandboxOk) rows.push(`      ↳ fs/process/test.info доступны ученику!`)
+    if (!commentExpectOk) rows.push(`      ↳ expect в комментариях/строках/expect(true) ЗАСЧИТАНЫ!`)
+    if (!examWordsOk) rows.push(`      ↳ экзамен засчитан по словам в комментариях вместо пойманных багов!`)
     if (!solOk) rows.push(`      ↳ solution output: ${(sol.output || '').split('\n').slice(0, 3).join(' | ').slice(0, 200)}`)
     if (!starterOk) rows.push(`      ↳ starter PASSED — шаблон не должен проходить!`)
   } catch (e) {
