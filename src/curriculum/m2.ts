@@ -1,4 +1,5 @@
 import { Module } from './types'
+import { drillsFor } from './drills'
 
 // ═══════════════════════════════════════════════════════════════
 //  МОДУЛЬ 2 — Playwright Starter
@@ -451,7 +452,7 @@ test('wrong password shows error', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign in' }).click()
 
   await expect(page.getByText('Неверный логин или пароль')).toBeVisible()
-  await expect(page.getByText('Успешный вход!')).toHaveCount(0)
+  await expect(page.getByText('Успешный вход!')).toBeHidden()
 })`,
           hints: [
             'Пароль неправильный: wrongpass',
@@ -546,5 +547,6 @@ test('late button auto-wait', async ({ page }) => {
         },
       ],
     },
+    drillsFor('m2')!,
   ],
 }

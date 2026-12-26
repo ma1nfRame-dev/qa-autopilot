@@ -148,6 +148,46 @@ export const MUTATIONS: Record<string, Mutation[]> = {
     M('m10l1', 'library.html', 'взятие книги не уменьшает остаток (сценарий take)', '    book.copies--;\n', ''),
     M('m10l1', 'library.html', 'возврат не подтверждается тостом (сценарий return)', "'↩️ Возвращена: ' + book.title", "'↩️ Книга сдана: ' + book.title"),
   ],
+
+  // ── дриллы: баги именно под сценарий дрила ──
+  'm2l1d1': [
+    M('m2l1d1', 'todo.html', 'счётчик переехал на другой id', '<b id="counter">', '<b id="counter-old">'),
+    M('m2l1d1', 'todo.html', 'кнопка Add переименована', '>Add</button>', '>Добавить</button>'),
+  ],
+  'm2l2d1': [
+    M('m2l2d1', 'todo.html', 'placeholder поля ввода изменился', 'placeholder="Новая задача..."', 'placeholder="Новая задача"'),
+    M('m2l2d1', 'todo.html', 'счётчик переехал на другой id', '<b id="counter">', '<b id="counter-old">'),
+  ],
+  'm2l3d1': [
+    M('m2l3d1', 'todo.html', 'кнопка Add не добавляет задачи', 'tasks.push({ text, done: false });', ''),
+    M('m2l3d1', 'todo.html', 'счётчик всегда показывает 0', "document.getElementById('counter').textContent = tasks.filter(t => !t.done).length;", "document.getElementById('counter').textContent = '0';"),
+  ],
+  'm2l4d1': [
+    M('m2l4d1', 'form.html', 'ошибка формы не показывается', "err.className = 'msg err';", "err.className = 'msg';"),
+    M('m2l4d1', 'form.html', 'форма принимает пустую страну', 'if (!name || !email || !country) {', 'if (false) {'),
+  ],
+  'm8l1d1': [
+    M('m8l1d1', 'form.html', 'ошибка формы не показывается', "err.className = 'msg err';", "err.className = 'msg';"),
+    M('m8l1d1', 'form.html', 'форма принимает всё подряд', 'if (!name || !email || !country) {', 'if (false) {'),
+  ],
+  'm3l2d1': [
+    M('m3l2d1', 'todo.html', 'кнопка Add не добавляет задачи', 'tasks.push({ text, done: false });', ''),
+    M('m3l2d1', 'todo.html', 'счётчик всегда показывает 0', "document.getElementById('counter').textContent = tasks.filter(t => !t.done).length;", "document.getElementById('counter').textContent = '0';"),
+  ],
+}
+
+// ═══ Алиасы мутаций для дриллов ═══
+// Дрилл тестирует ту же страницу, что и родительская задача → наследует её баги.
+export const MUTATION_ALIASES: Record<string, string> = {
+}
+
+/** Мутации для задачи: свои или унаследованные от родителя-дрила */
+export function getMutationsFor(safeId: string): Mutation[] | undefined {
+  const own = MUTATIONS[safeId]
+  if (own) return own
+  const alias = MUTATION_ALIASES[safeId]
+  if (alias) return MUTATIONS[alias]
+  return undefined
 }
 
 // ── состояние текущего бага (runner активирует его перед прогоном) ──

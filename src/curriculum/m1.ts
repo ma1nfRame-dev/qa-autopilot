@@ -1,4 +1,5 @@
 import { Module } from './types'
+import { drillsFor } from './drills'
 
 // ═══════════════════════════════════════════════════════════════
 //  МОДУЛЬ 1 — TypeScript для тех, кто знал C
@@ -663,5 +664,6 @@ export const unique = <T>(arr: T[]): T[] => {
         },
       ],
     },
+    drillsFor('m1')!,
   ],
 }

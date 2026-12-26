@@ -3,7 +3,7 @@ import fs from 'fs'
 import path from 'path'
 import { TS_CHECKS } from './checks'
 import { PORT } from './config'
-import { MUTATIONS, setBug, TS_FORBIDDEN, TASK_FORBIDDEN } from './mutations'
+import { getMutationsFor, setBug, TS_FORBIDDEN, TASK_FORBIDDEN } from './mutations'
 import { analyzePwCode } from './ast'
 
 const ROOT = path.join(__dirname, '..')
@@ -317,7 +317,7 @@ async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'):
   }
 
   // Мутационные проверки: на «багованных» версиях полигона тест обязан падать
-  const mutations = MUTATIONS[safeId]
+  const mutations = getMutationsFor(safeId)
   if (healthy.ok && mutations && mutations.length > 0) {
     const report: string[] = ['Мутационная проверка (тест должен ловить внесённые баги):']
     for (const mut of mutations) {

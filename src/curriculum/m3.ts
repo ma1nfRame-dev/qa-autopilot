@@ -1,4 +1,5 @@
 import { Module } from './types'
+import { drillsFor } from './drills'
 
 // ═══════════════════════════════════════════════════════════════
 //  МОДУЛЬ 3 — Локаторы: глубокое погружение
@@ -249,5 +250,6 @@ test('todo CRUD flow', async ({ page }) => {
         },
       ],
     },
+    drillsFor('m3')!,
   ],
 }

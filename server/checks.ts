@@ -119,4 +119,84 @@ const main = (): void => {
 }
 void main()
 `,
+
+  // ═══ Дриллы (однотипные повторения) ═══
+
+  // ── m1l1d1: переменные с типами, другие данные ──
+  'm1l1d1': `
+const main = (): void => {
+  if (typeof sol.appTitle !== 'string') throw new Error('appTitle должен быть string')
+  if (sol.appTitle !== 'QA Autopilot') throw new Error('appTitle: ' + sol.appTitle)
+  if (sol.retries !== 5) throw new Error('retries должен быть 5')
+  if (sol.debug !== false) throw new Error('debug должен быть false')
+  console.log('CHECKS_PASSED')
+}
+void main()
+`,
+
+  // ── m1l2d1: функции ──
+  'm1l2d1': `
+const main = (): void => {
+  if (sol.greet('Anna') !== 'Привет, Anna!') throw new Error('greet(Anna) → ' + sol.greet('Anna'))
+  if (sol.greet('Anna', 'Салют') !== 'Салют, Anna!') throw new Error('greet с кастомным приветствием сломан')
+  if (sol.clamp(5, 0, 10) !== 5) throw new Error('clamp внутри диапазона сломан')
+  if (sol.clamp(-3, 0, 10) !== 0) throw new Error('clamp снизу сломан')
+  if (sol.clamp(99, 0, 10) !== 10) throw new Error('clamp сверху сломан')
+  console.log('CHECKS_PASSED')
+}
+void main()
+`,
+
+  // ── m1l3d1: массивы и объекты ──
+  'm1l3d1': `
+const people = [
+  { id: 1, name: 'Anna',  dept: 'QA',  salary: 120000, active: true },
+  { id: 2, name: 'Boris', dept: 'Dev', salary: 180000, active: false },
+  { id: 3, name: 'Vera',  dept: 'QA',  salary: 95000,  active: true },
+]
+const main = (): void => {
+  if (sol.countActive(people) !== 2) throw new Error('countActive: ' + sol.countActive(people))
+  const rich = sol.richest(people)
+  if (!rich || rich.name !== 'Boris') throw new Error('richest должен найти Boris')
+  if (JSON.stringify(sol.qaNames(people)) !== JSON.stringify(['Anna', 'Vera']))
+    throw new Error('qaNames: ' + JSON.stringify(sol.qaNames(people)))
+  console.log('CHECKS_PASSED')
+}
+void main()
+`,
+
+  // ── m1l4d1: async по порядку ──
+  'm1l4d1': `
+const delay = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms))
+const main = async (): Promise<void> => {
+  if (typeof sol.runSequentially !== 'function') throw new Error('runSequentially не экспортирована')
+  let log = ''
+  const ops = [
+    async () => { log += 'a'; return 'A' },
+    async () => { await delay(50); log += 'b'; return 'B' },
+    async () => { log += 'c'; return 'C' },
+  ]
+  const results = await sol.runSequentially(ops)
+  if (JSON.stringify(results) !== JSON.stringify(['A', 'B', 'C']))
+    throw new Error('результаты: ' + JSON.stringify(results))
+  if (log !== 'abc') throw new Error('операции выполнились не по порядку: ' + log)
+  console.log('CHECKS_PASSED')
+}
+void main()
+`,
+
+  // ── m1l6d1: дженерики ──
+  'm1l6d1': `
+const main = (): void => {
+  if (sol.compact([1, null, 2, undefined, 3]).length !== 3) throw new Error('compact сломан')
+  if (sol.compact([null, null]).length !== 0) throw new Error('compact пустых сломан')
+  const users = [{ name: 'Anna', age: 25 }, { name: 'Boris', age: 30 }]
+  if (JSON.stringify(sol.pluck(users, 'name')) !== JSON.stringify(['Anna', 'Boris']))
+    throw new Error('pluck по name сломан')
+  if (JSON.stringify(sol.pluck(users, 'age')) !== JSON.stringify([25, 30]))
+    throw new Error('pluck по age сломан')
+  console.log('CHECKS_PASSED')
+}
+void main()
+`,
 }

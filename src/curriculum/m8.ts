@@ -1,4 +1,5 @@
 import { Module } from './types'
+import { drillsFor } from './drills'
 
 // ═══════════════════════════════════════════════════════════════
 //  МОДУЛЬ 8 — Продвинутые техники
@@ -290,5 +291,6 @@ test('shop renders mocked catalog', async ({ page }) => {
         },
       ],
     },
+    drillsFor('m8')!,
   ],
 }
