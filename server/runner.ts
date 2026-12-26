@@ -279,6 +279,27 @@ async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'):
 
   const healthy = await runPwOnce()
 
+  // Пункт 7: на исправном полигоне тест должен проходить 3 раза подряд
+  const stability: boolean[] = [healthy.ok]
+  if (healthy.ok) {
+    for (let i = 0; i < 2; i++) {
+      const again = await runPwOnce()
+      stability.push(again.ok)
+      if (!again.ok) {
+        return {
+          ok: false,
+          passed: 0,
+          failed: 1,
+          durationMs: Date.now() - started,
+          output: `❌ Тест нестабилен: прошёл ${stability.filter(Boolean).length} из 3 прогонов на исправном полигоне.\n\nПоследний прогон:\n${again.output}`,
+          errorSummary: `unstable: ${stability.filter(Boolean).length}/3 passed`,
+          screenshots: collectScreenshots(),
+        }
+      }
+    }
+    healthy.output += '\n✅ Стабильность: тест прошёл 3/3 прогонов на исправном полигоне.'
+  }
+
   // Тест без НАСТОЯЩИХ проверок не засчитывается (AST: expect по page/locator/response)
   const expectCount = ast ? ast.genuineExpects : 0
   if (healthy.ok && expectCount === 0) {
