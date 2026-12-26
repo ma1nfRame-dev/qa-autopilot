@@ -18,18 +18,18 @@ test('intentionally failing', async ({ page }) => {
 })
 `
 
-const tsSolution = `const baseUrl: string = 'http://localhost:3901/playground'
-const maxTimeout: number = 30000
-const headless: boolean = true
+const tsSolution = `export const baseUrl: string = 'http://localhost:3901/playground'
+export const maxTimeout: number = 30000
+export const headless: boolean = true
 
 console.log(baseUrl)
 console.log(maxTimeout)
 console.log(headless)
+`
 
-if (typeof baseUrl !== 'string') throw new Error('bad')
-if (maxTimeout !== 30000) throw new Error('bad')
-if (headless !== true) throw new Error('bad')
-console.log('CHECKS_PASSED')
+const tsFailing = `export const baseUrl: string = 'http://localhost:3901/playground'
+export const maxTimeout: number = 29999
+export const headless: boolean = true
 `
 
 const apiSolution = `import { test, expect } from '@playwright/test'
@@ -57,7 +57,8 @@ async function run(stepId, code, mode) {
 const tests = [
   ['PW: happy path', () => run('smoke-pw-ok', pwSolution, 'pw'), r => r.ok === true],
   ['PW: failing test readable', () => run('smoke-pw-fail', pwFailing, 'pw'), r => r.ok === false && r.output.includes('Не существует')],
-  ['TS: script ok', () => run('smoke-ts-ok', tsSolution, 'ts'), r => r.ok === true],
+  ['TS: hidden checks pass', () => run('m1l1s4', tsSolution, 'ts'), r => r.ok === true],
+  ['TS: failing check readable', () => run('m1l1s4', tsFailing, 'ts'), r => r.ok === false && r.output.includes('maxTimeout')],
   ['API: request fixture', () => run('smoke-api-ok', apiSolution, 'pw'), r => r.ok === true],
 ]
 
