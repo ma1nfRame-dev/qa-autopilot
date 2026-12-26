@@ -141,10 +141,12 @@ export const MUTATIONS: Record<string, Mutation[]> = {
   ],
 
   // ── m10l1: экзамен на незнакомом приложении (библиотека) ──
+  // Каждый баг привязан к одному из трёх обязательных сценариев:
+  //   1) search filters catalog  2) taking a book  3) return restores
   'm10l1s1': [
-    M('m10l1', 'library.html', 'поиск перестал фильтровать', "b.title.toLowerCase().includes(query) || b.author.toLowerCase().includes(query)", 'true'),
-    M('m10l1', 'library.html', 'взятие книги не уменьшает остаток', '    book.copies--;\n', ''),
-    M('m10l1', 'library.html', 'тост подтверждения изменился', "'📖 Взята: ' + book.title", "'📖 Выдана: ' + book.title"),
+    M('m10l1', 'library.html', 'поиск перестал фильтровать (сценарий search)', "b.title.toLowerCase().includes(query) || b.author.toLowerCase().includes(query)", 'true'),
+    M('m10l1', 'library.html', 'взятие книги не уменьшает остаток (сценарий take)', '    book.copies--;\n', ''),
+    M('m10l1', 'library.html', 'возврат не подтверждается тостом (сценарий return)', "'↩️ Возвращена: ' + book.title", "'↩️ Книга сдана: ' + book.title"),
   ],
 }
 
