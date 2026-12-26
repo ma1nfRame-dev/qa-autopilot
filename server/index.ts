@@ -147,7 +147,7 @@ app.post('/api/progress/step', (req, res) => {
 
   if (quiz) p.quizAnswers[stepId] = { ...quiz, ts: Date.now() }
   // неверный ответ в квизе → на повторение (1/3/7 дней)
-  if (quiz && !quiz.correct) p.mistakes[stepId] = { kind: 'quiz', ts: Date.now() }
+  if (quiz && !quiz.correct) p.mistakes[stepId] = { kind: 'quiz', ts: Date.now(), stage: 0 }
 
   const isNew = !p.completedSteps[stepId]
   if (isNew) {
@@ -181,11 +181,25 @@ app.post('/api/progress/unstep', (req, res) => {
   res.json({ progress: p })
 })
 
-// --- ошибка в задании: на повторение 1/3/7 ---
+// --- ошибка в задании: на повторение, интервал 1 день (stage 0), ошибка на повторе — заново ---
 app.post('/api/progress/mistake', (req, res) => {
   const { stepId, kind } = req.body as { stepId: string; kind: 'quiz' | 'code' }
   const p = load()
-  p.mistakes[stepId] = { kind: kind === 'quiz' ? 'quiz' : 'code', ts: Date.now() }
+  p.mistakes[stepId] = { kind: kind === 'quiz' ? 'quiz' : 'code', ts: Date.now(), stage: 0 }
+  save(p)
+  res.json({ progress: p })
+})
+
+// --- успешное повторение: следующий интервал (1 → 3 → 7); после третьего успеха запись удаляется ---
+app.post('/api/progress/repeat-success', (req, res) => {
+  const { stepId } = req.body as { stepId: string }
+  const p = load()
+  const rec = p.mistakes[stepId]
+  if (rec) {
+    rec.stage++
+    rec.ts = Date.now()
+    if (rec.stage >= 3) delete p.mistakes[stepId]
+  }
   save(p)
   res.json({ progress: p })
 })

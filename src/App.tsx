@@ -382,40 +382,36 @@ function RepeatBlock({
 }) {
   const now = Date.now()
   const DAY = 86_400_000
-  const due: { stepId: string; kind: string; dueFor: number; overdue: boolean }[] = []
+  const INTERVALS = [1, 3, 7]
+  const due: { stepId: string; kind: string; stage: number; overdueDays: number }[] = []
   for (const [stepId, rec] of Object.entries(progress.mistakes || {})) {
-    for (const off of [1, 3, 7]) {
-      const dueTs = rec.ts + off * DAY
-      if (dueTs <= now) {
-        due.push({ stepId, kind: rec.kind, dueFor: Math.ceil((now - dueTs) / DAY), overdue: true })
-        break // показываем ближайший просроченный интервал
-      }
+    const dueAt = rec.ts + INTERVALS[Math.min(rec.stage, 2)] * DAY
+    if (now >= dueAt) {
+      due.push({ stepId, kind: rec.kind, stage: rec.stage, overdueDays: Math.ceil((now - dueAt) / DAY) })
     }
-  }
-
-  const clear = async (stepId: string) => {
-    const res = await api.clearMistake(stepId)
-    setProgress(res.progress)
   }
 
   if (due.length === 0) return null
 
   return (
     <section className="repeat-block">
-      <h3>🔁 К повторению ({due.length}) — ошибки возвращаются через 1/3/7 дней</h3>
+      <h3>🔁 К повторению ({due.length}) — успех переводит к следующему интервалу (1 → 3 → 7 дней), третий успех закрывает тему</h3>
       {due.map(d => {
         const found = [...STEP_LESSON.values()].find(x => x.lesson.steps.some(s => s.id === d.stepId))
         const title = found ? found.lesson.title : d.stepId
+        const nextAfterSuccess = INTERVALS[Math.min(d.stage + 1, 2)]
         return (
           <div className="repeat-card" key={d.stepId}>
             <span className="repeat-icon">{d.kind === 'quiz' ? '❓' : '⌨️'}</span>
-            <span className="repeat-title">{title} — ошибка в {d.kind === 'quiz' ? 'квизе' : 'задании'}, просрочено на {d.dueFor} дн.</span>
+            <span className="repeat-title">
+              {title} — ошибка в {d.kind === 'quiz' ? 'квизе' : 'задании'} · повторение <b>{d.stage + 1} из 3</b> (интервал {INTERVALS[Math.min(d.stage, 2)]} дн.), просрочено на {d.overdueDays} дн.
+            </span>
             {found && (
               <button className="link-btn" onClick={() => openLessonById(found.lesson.id)}>
                 → Повторить урок
               </button>
             )}
-            <button className="link-btn" onClick={() => clear(d.stepId)}>Повторил — убрать</button>
+            <span className="repeat-next">успех → следующий интервал {nextAfterSuccess} дн.</span>
           </div>
         )
       })}

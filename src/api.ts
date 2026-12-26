@@ -57,6 +57,13 @@ export const api = {
       body: JSON.stringify({ stepId, kind }),
     }).then(r => j<{ progress: Progress }>(r)),
 
+  repeatSuccess: (stepId: string) =>
+    fetch('/api/progress/repeat-success', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stepId }),
+    }).then(r => j<{ progress: Progress }>(r)),
+
   clearMistake: (stepId: string) =>
     fetch('/api/progress/mistake-clear', {
       method: 'POST',

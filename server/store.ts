@@ -10,7 +10,7 @@ export interface Progress {
   completedSteps: Record<string, number> // stepId -> timestamp
   xpByStep: Record<string, number> // stepId -> сколько XP было начислено (для честного unstep)
   quizAnswers: Record<string, { correct: boolean; picked: number; ts: number }>
-  mistakes: Record<string, { kind: 'quiz' | 'code'; ts: number }> // ошибки → повторение 1/3/7
+  mistakes: Record<string, { kind: 'quiz' | 'code'; ts: number; stage: number }> // stage: сколько успешных повторений (0..2), 3 = удалено
   achievements: string[]
   codeRuns: number
   startedAt: number

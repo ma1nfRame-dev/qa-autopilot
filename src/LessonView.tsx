@@ -87,6 +87,9 @@ export default function LessonView({ lesson, module: mod, progress, onProgress, 
             step={step}
             onDone={(correct, picked) => {
               if (!correct) void api.reportMistake(step.id, 'quiz').catch(() => {})
+              if (correct && progress.mistakes?.[step.id]) {
+                void api.repeatSuccess(step.id).then(r => onProgress(r.progress)).catch(() => {})
+              }
               return finish('quiz', { correct, picked }).then(next)
             }}
           />
@@ -96,6 +99,8 @@ export default function LessonView({ lesson, module: mod, progress, onProgress, 
             key={step.id}
             step={step}
             alreadyDone={!!progress.completedSteps[step.id]}
+            progress={progress}
+            onProgress={onProgress}
             onDone={() => finish('code')}
           />
         )}
@@ -222,10 +227,14 @@ const HINT_LABELS = ['идея', 'фрагмент кода', 'детали ре
 function CodeStep({
   step,
   alreadyDone,
+  progress,
+  onProgress,
   onDone,
 }: {
   step: Extract<Step, { kind: 'code' }>
   alreadyDone: boolean
+  progress: Progress
+  onProgress: (p: Progress) => void
   onDone: () => void
 }) {
   const saved = useMemo(() => localStorage.getItem(LS_KEY(step.id)), [step.id])
@@ -237,6 +246,10 @@ function CodeStep({
   const [showSolution, setShowSolution] = useState(false)
   const [solved, setSolved] = useState(alreadyDone)
   const consoleRef = useRef<HTMLDivElement>(null)
+  const progressRef = useRef(progress)
+  progressRef.current = progress
+  const onProgressRef = useRef(onProgress)
+  onProgressRef.current = onProgress
 
   useEffect(() => {
     consoleRef.current?.scrollTo({ top: consoleRef.current.scrollHeight })
@@ -256,6 +269,12 @@ function CodeStep({
         if (!last || Date.now() - Number(last) > 10 * 60 * 1000) {
           localStorage.setItem(`aqa-mistake-${step.id}`, String(Date.now()))
           void api.reportMistake(step.id, 'code').catch(() => {})
+        }
+      }
+      if (r.ok) {
+        // успешный прогон при активном повторении → следующий интервал (1→3→7)
+        if (progressRef.current?.mistakes?.[step.id]) {
+          void api.repeatSuccess(step.id).then(res => onProgressRef.current?.(res.progress)).catch(() => {})
         }
       }
       if (r.ok && !solved) {
