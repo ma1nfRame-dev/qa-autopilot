@@ -11,7 +11,7 @@ export interface PwAnalysis {
   violations: string[]
 }
 
-const BROWSER_ROOTS = new Set(['page', 'request', 'context', 'browser'])
+const BROWSER_ROOTS = new Set(['page', 'request', 'context', 'browser', 'this'])
 
 /** Поднимается по цепочке членов/вызовов/await до корневого идентификатора */
 function chainRoot(node: ts.Expression): string | null {
@@ -19,6 +19,7 @@ function chainRoot(node: ts.Expression): string | null {
   let guard = 0
   while (cur && guard++ < 100) {
     if (ts.isIdentifier(cur)) return cur.text
+    if (cur.kind === ts.SyntaxKind.ThisKeyword) return 'this'
     if (ts.isPropertyAccessExpression(cur) || ts.isCallExpression(cur) || ts.isParenthesizedExpression(cur) || ts.isAwaitExpression(cur)) {
       cur = cur.expression
       continue

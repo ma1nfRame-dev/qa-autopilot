@@ -352,8 +352,8 @@ expect(text).toContain('QA Autopilot')</code></pre>
 
 1. Открой <code>/files.html</code>
 2. Загрузи файл <b>без реального файла на диске</b> — <code>setInputFiles</code> принимает виртуальный файл:
-   <code>{ name: 'upload-me.txt', mimeType: 'text/plain', buffer: 'hello from autotest' }</code>
-3. Проверь, что UI показал <code>upload-me.txt</code> и размер <code>17 байт</code>
+   <code>{ name: 'upload-me.txt', mimeType: 'text/plain', buffer: Buffer.from('hello from autotest') }</code>
+3. Проверь, что UI показал <code>upload-me.txt</code> и размер <code>19 байт</code>
 4. Скачай отчёт: клик <code>Скачать report.txt</code> → проверь <code>suggestedFilename() === 'report.txt'</code>`,
           starter: `import { test, expect } from '@playwright/test'
 
@@ -372,19 +372,19 @@ test('upload + download round trip', async ({ page }) => {
   await page.setInputFiles('input[type=file]', {
     name: 'upload-me.txt',
     mimeType: 'text/plain',
-    buffer: 'hello from autotest',
+    buffer: Buffer.from('hello from autotest'),
   })
   await expect(page.getByText('upload-me.txt')).toBeVisible()
-  await expect(page.getByText('17 байт')).toBeVisible()
+  await expect(page.getByText('19 байт')).toBeVisible()
 
   const downloadPromise = page.waitForEvent('download')
-  await page.getByRole('link', { name: /Скачать report\\.txt/ }).click()
+  await page.getByRole('link', { name: /Скачать report\.txt/ }).click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toBe('report.txt')
 })`,
           hints: [
-            'setInputFiles принимает виртуальный файл: { name: "upload-me.txt", mimeType: "text/plain", buffer: "hello from autotest" }',
-            '"hello from autotest" — 17 символов, UI покажет "17 байт"',
+            'setInputFiles принимает виртуальный файл: { name: "upload-me.txt", mimeType: "text/plain", buffer: Buffer.from("hello from autotest") }',
+            '"hello from autotest" — 17 символов, UI покажет "19 байт"',
             'Скачивание: подписка waitForEvent("download") ДО клика; имя — download.suggestedFilename()',
           ],
         },
