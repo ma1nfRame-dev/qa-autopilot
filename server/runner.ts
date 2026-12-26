@@ -3,7 +3,8 @@ import fs from 'fs'
 import path from 'path'
 import { TS_CHECKS } from './checks'
 import { PORT } from './config'
-import { MUTATIONS, setBug, PW_FORBIDDEN, TS_FORBIDDEN, TASK_FORBIDDEN, TASK_REQUIRED } from './mutations'
+import { MUTATIONS, setBug, TS_FORBIDDEN, TASK_FORBIDDEN } from './mutations'
+import { analyzePwCode } from './ast'
 
 const ROOT = path.join(__dirname, '..')
 // арену можно изолировать по инстансу (CI-матрица использует свою), чтобы параллельные серверы не дрались за файлы
@@ -124,9 +125,25 @@ async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'):
 
   console.log(`[runner] ${mode} | wrote ${fileName} (${code.length}b, exists=${fs.existsSync(file)})`)
 
-  // ── 0а. Запрещённые паттерны: нашёл → отклонено ──
+  // ── 0а. Анализ кода через AST (pw): запреты — комментарии и строки не считаются ──
+  const ast = mode === 'pw' ? analyzePwCode(code) : null
+  if (ast && ast.violations.length > 0) {
+    console.log(`[runner] AST violations: ${ast.violations.length}`)
+    return {
+      ok: false,
+      passed: 0,
+      failed: 1,
+      durationMs: 0,
+      output: '❌ Задание не засчитано — нарушены правила песочницы:\n' +
+        ast.violations.map(v => `• ${v}`).join('\n'),
+      errorSummary: 'AST violations: ' + ast.violations[0],
+      screenshots: [],
+    }
+  }
+
+  // ── 0б. Запрещённые паттерны (ts + task-level): нашёл → отклонено ──
   const forbidden = [
-    ...(mode === 'pw' ? PW_FORBIDDEN : TS_FORBIDDEN),
+    ...(mode === 'ts' ? TS_FORBIDDEN : []),
     ...(TASK_FORBIDDEN[safeId] ?? []),
   ]
   for (const f of forbidden) {
@@ -144,33 +161,15 @@ async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'):
     }
   }
 
-  // ── 0б. Обязательные паттерны: НЕ нашёл → отклонено ──
-  for (const req of TASK_REQUIRED[safeId] ?? []) {
-    if (!req.re.test(code)) {
-      console.log(`[runner] requirement not met: ${req.why}`)
+  // ── экзамен: минимальный объём работы (AST: настоящие тесты и проверки) ──
+  if (safeId === 'm10l1s1' && ast) {
+    if (ast.testBlocks < 3 || ast.genuineExpects < 5) {
       return {
         ok: false,
         passed: 0,
         failed: 1,
         durationMs: 0,
-        output: `❌ Задание не засчитано: ${req.why}.`,
-        errorSummary: 'requirement not met',
-        screenshots: [],
-      }
-    }
-  }
-
-  // ── экзамен: минимальный объём работы ──
-  if (safeId === 'm10l1s1') {
-    const testsCount = (code.match(/\btest\s*\(\s*['"`]/g) || []).length
-    const expectCountExam = (code.match(/expect\s*\(/g) || []).length
-    if (testsCount < 3 || expectCountExam < 5) {
-      return {
-        ok: false,
-        passed: 0,
-        failed: 1,
-        durationMs: 0,
-        output: `❌ Экзамен не засчитан: требуется минимум 3 теста и 5 проверок expect. У тебя: ${testsCount} тестов, ${expectCountExam} проверок.`,
+        output: `❌ Экзамен не засчитан: требуется минимум 3 настоящих теста и 5 настоящих проверок expect (по page/locator/response). У тебя: ${ast.testBlocks} тестов, ${ast.genuineExpects} проверок.`,
         errorSummary: 'exam too small',
         screenshots: [],
       }
@@ -280,8 +279,8 @@ async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'):
 
   const healthy = await runPwOnce()
 
-  // Тест без проверок не засчитывается
-  const expectCount = (code.match(/expect\s*\(/g) || []).length
+  // Тест без НАСТОЯЩИХ проверок не засчитывается (AST: expect по page/locator/response)
+  const expectCount = ast ? ast.genuineExpects : 0
   if (healthy.ok && expectCount === 0) {
     return {
       ok: false,

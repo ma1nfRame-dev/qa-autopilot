@@ -217,20 +217,6 @@ export function validateMutations(): void {
     : `[mutations] ⚠ ${bad} проблемных мутаций`)
 }
 
-// ═══ Запрещённые паттерны в коде ученика (проверяются сервером, скрыто) ═══
-// Общие для всех pw-задач:
-export const PW_FORBIDDEN: { re: RegExp; why: string }[] = [
-  { re: /waitForTimeout\s*\(/, why: 'waitForTimeout — это сон, а не ожидание. Жди условия: await expect(...), waitFor, waitForURL' },
-  { re: /locator\s*\(\s*['"`]xpath=/i, why: 'XPath запрещён без причины — используй getBy*-локаторы' },
-  { re: /:\s*any\b|as any/, why: 'any запрещён — типизируй явно' },
-  { re: /\bprocess\b/, why: 'process недоступен в тестах: режим прогона не должен быть детектируем' },
-  { re: /\btest\s*\.\s*info\b/, why: 'test.info() недоступен: тест не должен знать контекст прогона' },
-  { re: /\bimport\s*\(\s*['"`]/, why: 'динамический импорт запрещён — только import from @playwright/test' },
-  { re: /\brequire\s*\(/, why: 'require запрещён — только import from @playwright/test' },
-  { re: /\bfrom\s+['"](?!@playwright\/test['"])\w/, why: 'импортировать можно только @playwright/test' },
-  { re: /^\s*import\s+['"](?!@playwright\/test['"])/m, why: 'импортировать можно только @playwright/test' },
-  { re: /\bfs\s*\.\s*(readFile|writeFile|existsSync|appendFile|copyFile|mkdir|readdir|unlink)/, why: 'fs недоступен в тестах' },
-]
 // Для ts-задач:
 export const TS_FORBIDDEN: { re: RegExp; why: string }[] = [
   { re: /:\s*any\b|as any/, why: 'any запрещён — типизируй явно' },
@@ -242,18 +228,6 @@ export const TASK_FORBIDDEN: Record<string, { re: RegExp; why: string }[]> = {
   'm6l2s1': [
     { re: /\.isVisible\s*\(/, why: 'isVisible() + if — проверка без ретрая. Используй await expect(...).toBeVisible()/toBeHidden()' },
     { re: /innerText\s*\(/, why: 'innerText без ожидания — используй await expect(...).toContainText()' },
-  ],
-}
-
-// Обязательные паттерны конкретных заданий (НЕ нашёл → отклонено):
-export const TASK_REQUIRED: Record<string, { re: RegExp; why: string }[]> = {
-  // экзамен: тестируем ИМЕННО незнакомое приложение, все три сценария
-  'm10l1s1': [
-    { re: /\/library\.html/, why: 'экзамен сдается на приложении /library.html — открой его и тестируй его' },
-    { re: /getByPlaceholder\s*\(\s*['"`]Поиск/, why: 'не найдена работа с поиском — первый сценарий экзамена (search filters catalog)' },
-    { re: /Взять|take/i, why: 'не найден сценарий взятия книги (taking a book decreases copies)' },
-    { re: /Вернуть|return/i, why: 'не найден сценарий возврата книги (return restores copies)' },
-    { re: /\.empty/, why: 'не проверено пустое состояние поиска (ничего не найдено)' },
   ],
 }
 
