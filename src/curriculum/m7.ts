@@ -135,7 +135,7 @@ const res = await request.get('/api/orders', {
 <b>Тикет QA-4515:</b> «Проверить контракт POST /api/login».
 
 Один тест, четыре проверки:
-1. <b>Валидные</b> креды (student / qwerty123) → статус <code>200</code>, тело содержит <code>ok: true</code> и непустой <code>token</code>
+1. <b>Валидные</b> учётные данные (student / qwerty123) → статус <code>200</code>, тело содержит <code>ok: true</code> и непустой <code>token</code>
 2. <b>Невалидные</b> (student / wrong) → статус <code>401</code>, тело содержит <code>error: 'Invalid credentials'</code>
 
 Всё в одном тесте, оба запроса через <code>request</code>. Заметь: без браузера — это лет на 10 быстрее.`,

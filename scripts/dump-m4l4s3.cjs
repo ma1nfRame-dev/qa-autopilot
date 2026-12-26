@@ -1,0 +1,8 @@
+const fs = require('fs')
+const t = fs.readFileSync('src/curriculum/m4.ts', 'utf-8')
+const i = t.indexOf("id: 'm4l4s3'")
+const sIdx = t.indexOf('solution: `', i)
+const solEnd = t.indexOf('`,', sIdx)
+const code = t.slice(sIdx + 'solution: `'.length, solEnd)
+fs.writeFileSync('arena/m4l4s3.spec.ts', code)
+console.log('written, bytes:', code.length)

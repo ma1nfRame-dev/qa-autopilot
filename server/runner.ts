@@ -10,6 +10,8 @@ const ROOT = path.join(__dirname, '..')
 // арену можно изолировать по инстансу (CI-матрица использует свою), чтобы параллельные серверы не дрались за файлы
 const ARENA = path.join(ROOT, process.env.ARENA_DIR || 'arena')
 const RESULT_FILE = path.join(ARENA, 'result.json')
+// относительный путь арены для spawn-команд (tsc/playwright/tsx) — консистентно с ARENA_DIR
+const ARENA_REL = path.relative(ROOT, ARENA).split(path.sep).join('/')
 
 export interface RunResult {
   ok: boolean
@@ -95,7 +97,7 @@ async function typecheckStrict(file: string): Promise<string | null> {
   const res = await spawnCmd([
     'tsc', '--noEmit', '--strict', '--skipLibCheck',
     '--target', 'es2022', '--module', 'esnext', '--moduleResolution', 'bundler',
-    `arena/${file}`,
+    `${ARENA_REL}/${file}`,
   ])
   if (res.code === 0) return null
   const raw = stripAnsi((res.stderr + '\n' + res.stdout).trim())
@@ -195,7 +197,7 @@ async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'):
 
   // ── 2а. ts-режим: ученический файл + скрытые серверные проверки ──
   if (mode === 'ts') {
-    let runTarget = `arena/${fileName}`
+    let runTarget = `${ARENA_REL}/${fileName}`
     const checkSrc = TS_CHECKS[safeId]
     if (checkSrc) {
       // проверки живут на сервере (server/checks.ts) — в редакторе ученика их нет
@@ -210,7 +212,7 @@ async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'):
         `const sol = require('./${safeId}.task')\n` +
         checkSrc
       fs.writeFileSync(path.join(ARENA, wrapperName), wrapper)
-      runTarget = `arena/${wrapperName}`
+      runTarget = `${ARENA_REL}/${wrapperName}`
     } else {
       // нет зарегистрированных проверок — задачу нельзя засчитать
       return {
@@ -239,7 +241,7 @@ async function runUserTestImpl(stepId: string, code: string, mode: 'pw' | 'ts'):
   }
 
   // ── 2б. pw-режим: Playwright-тест против полигона ──
-  const args = ['playwright', 'test', `arena/${fileName}`, '--config=arena.playwright.config.ts']
+  const args = ['playwright', 'test', `${ARENA_REL}/${fileName}`, '--config=arena.playwright.config.ts']
   console.log('[runner] spawn:', args.join(' '))
 
   const output = await spawnCmd(args, { PLAYGROUND_URL: `http://127.0.0.1:${PORT}` })

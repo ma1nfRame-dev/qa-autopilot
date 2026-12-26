@@ -45,6 +45,13 @@ let flag: boolean = false
 let nothing: null = null
 let undef: undefined = undefined</code></pre>
 
+<h3>Экспорт и console.log — понадобится уже в первой задаче</h3>
+<pre><code class="language-ts">export const baseUrl = 'http://localhost:3901'
+//    ↑ «метка на дверях файла»: делает переменную видимой снаружи
+
+console.log(baseUrl)   // вывод значения в консоль — так ты видишь результат</code></pre>
+<p>Скрытые проверки тренажёра читают твоё решение как <b>модуль</b> — им видны только <code>export</code>-нутые переменные. Подробно про экспорт — в уроке «Модули и импорты».</p>
+
 <h3>Строковые шаблоны (template literals)</h3>
 <pre><code class="language-ts">const user = 'Anna'
 const retries = 3
@@ -73,17 +80,21 @@ console.log(\`User \${user} has \${retries} retries left\`)
         {
           kind: 'code',
           id: 'm1l1s4',
-          title: 'Задача: типизируй креды',
+          title: 'Задача: три переменные с типами (данные для входа)',
           mode: 'ts',
           page: 'ts',
           brief: `
-Создай переменные с правильными типами и выведи их в консоли.
+Данные для входа на сайт хранят в переменных. Создай три — ты их видел на <a href="/playground/login.html" target="_blank">login.html</a>:
 
-Требования:
-1. <code>baseUrl</code> — строка <code>'http://localhost:3901/playground'</code>
-2. <code>maxTimeout</code> — число <code>30000</code>
-3. <code>headless</code> — логическое <code>true</code>
-4. Выведи все три переменные через <code>console.log</code> — по одной на строку
+1. <code>export const baseUrl</code> — строка <code>'http://localhost:3901/playground'</code> — адрес сайта, который тестируем
+2. <code>export const maxTimeout</code> — число <code>30000</code> — максимальное время ожидания в миллисекундах
+3. <code>export const headless</code> — <code>true</code> — браузер без окна (фоновый режим)
+4. Выведи каждую в консоль: <code>console.log(имяПеременной)</code>
+
+<b>Разбор первой строки:</b>
+<pre>export const baseUrl: string = 'http://localhost:3901/playground'</pre>
+— <code>export</code> делает переменную видимой для проверок сервера, <code>: string</code> — тип «строка», значение — в кавычках.
+Вторая переменная — то же, но тип <code>number</code> и число без кавычек. Третья — <code>boolean</code> и <code>true</code>.
 
 Проверки выполняются автоматически <b>на сервере</b> — в редакторе их нет, удалить их нельзя. Ошибёшься — увидишь, какая именно проверка не прошла.`,
           starter: `// 1. Объяви и ЭКСПОРТИРУЙ переменную baseUrl со значением 'http://localhost:3901/playground'
